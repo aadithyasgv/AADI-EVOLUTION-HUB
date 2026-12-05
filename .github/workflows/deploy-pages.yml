@@ -2,12 +2,10 @@ name: Deploy AADI Evolution Hub to GitHub Pages
 
 on:
   push:
-    branches:
-      - main
-      - master
+    branches: [main]
     paths:
-      - 'public/**'
-      - '.github/workflows/deploy-pages.yml'
+      - "public/**"
+      - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -28,12 +26,38 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Configure GitHub Pages
+
+      - name: Restore dashboard assets from compact source payloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p public/src public/app public/owner
+          restore_gzip() {
+            local pattern="$1"
+            local destination="$2"
+            cat public/.deploy-payload/$pattern | tr -d '\n' | base64 --decode | gzip --decompress --stdout > "$destination"
+          }
+          restore_gzip 'main.js.*' public/src/main.js
+          restore_gzip 'styles.css.*' public/src/styles.css
+          restore_gzip 'firebase.js.*' public/src/firebase.js
+          restore_gzip 'app_index.html.*' public/app/index.html
+          restore_gzip 'owner_index.html.*' public/owner/index.html
+          test -s public/src/main.js
+          test -s public/src/styles.css
+          test -s public/src/firebase.js
+          test -s public/app/index.html
+          test -s public/owner/index.html
+          rm -rf public/.deploy-payload
+          touch public/.nojekyll
+
+      - name: Configure Pages
         uses: actions/configure-pages@v5
-      - name: Upload website files
+
+      - name: Upload complete public website
         uses: actions/upload-pages-artifact@v3
         with:
           path: public
+
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
