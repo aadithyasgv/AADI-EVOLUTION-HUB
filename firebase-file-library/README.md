@@ -1,49 +1,47 @@
 # AADI Firebase File Library
 
-This replaces GitHub-token file publishing with the existing AADI Firebase project.
+This removes Cloudflare and GitHub-token publishing. The existing AADI Owner password unlocks the existing Owner dashboard, and files are stored in the existing AADI Firebase project.
 
 - Project: `aadi-assistant`
 - Storage bucket: `aadi-assistant.firebasestorage.app`
-- Region for Owner login callable: `asia-south1`
-- Owner login: the AADI Owner password, checked in a Firebase callable function using Secret Manager.
-- Owner upload: Firebase Storage under `shared-files/`.
-- User portal: public list/download only. No edit or remove controls.
-- File limit in the website: 2 GB per file.
+- Owner login callable: `ownerLogin` in `asia-south1`
+- File path: `shared-files/`
+- User portal: public list/download only; no upload, edit or remove controls.
+- Upload limit: 2 GB per file.
 
-## One-time Firebase setup
+## One-time Owner authentication deployment
 
-Run these commands from this folder in PowerShell after signing in to the Firebase project:
+On the Windows PC, open PowerShell in this folder and run:
 
 ```powershell
-npm install -g firebase-tools
-firebase login
-firebase use aadi-assistant
-cd functions
-npm install
-cd ..
-firebase functions:secrets:set AADI_OWNER_PASSWORD
-firebase deploy --only functions:ownerLogin
+Set-ExecutionPolicy -Scope Process Bypass
+.\DEPLOY_AADI_FIREBASE.ps1
 ```
 
-When prompted, enter the AADI Owner password in the local terminal prompt. Do not put it in GitHub, source files, or ChatGPT. Because the previous password was pasted into a chat, set a fresh password here rather than reusing an exposed one.
+The script installs/uses Firebase CLI through `npx`, opens Google sign-in, selects the existing `aadi-assistant` project, installs the function dependencies, prompts for the AADI Owner password in the terminal, stores it as the Firebase Secret Manager secret `AADI_OWNER_PASSWORD`, and deploys `ownerLogin`.
 
-The function reuses the Firebase Auth user `aadi.intelligence@gmail.com` if it exists; otherwise it creates that owner identity. It grants that UID the `owner: true` and `role: owner` custom claims and returns a short-lived Firebase custom token only after the password check succeeds.
+Use a fresh, unique AADI Owner password because the previous value was exposed in chat. Enter it only at the local Firebase CLI prompt—not in GitHub, source code, or ChatGPT.
 
-## Merge Storage rules safely
+The function creates or reuses the Firebase Auth user `aadi.intelligence@gmail.com`, grants that UID `owner: true` and `role: owner` custom claims, and returns a short-lived Firebase custom token only after the server verifies the password.
 
-Open Firebase Console → Storage → Rules. Merge the block from `storage.rules.snippet` into the existing ruleset, preserving any existing `user-avatars/` or other AADI rules. Publish the merged rules.
+## One-time Storage rules merge
 
-The shared-files rule allows public read/list so the public User Portal can display and download the published files. Only a Firebase-authenticated user with a server-issued owner claim can create, update, or delete objects in this folder. Do not replace the full Storage ruleset blindly.
+In Firebase Console open **Storage → Rules**. Keep the existing AADI rules. Ensure the ruleset is version 2, then paste the declarations in `storage.rules.snippet` **inside the existing** `match /b/{bucket}/o` block. Do not replace the whole rules file; preserve existing avatar and other AADI storage rules. Publish the merged rules.
 
-## Required existing project services
+The new `shared-files/` path allows public read/list for the User Portal. Only authenticated users with the server-issued Owner claim can create or replace files. Deletion is denied by the new rule.
 
-- Firebase Authentication must be enabled.
-- Cloud Storage for Firebase must be initialized and the bucket must exist.
-- Cloud Functions deployment may require the Firebase Blaze billing plan. Review the Firebase plan and budget alerts before deployment.
-- The AADI Owner password is stored only as the Functions secret `AADI_OWNER_PASSWORD`.
+## Project requirements
 
-## Browser client
+- Firebase Authentication enabled.
+- Cloud Storage for Firebase initialized and the configured bucket exists.
+- Cloud Functions deployment permissions for the Google account signing in through Firebase CLI.
+- Cloud Functions deployment may require the Firebase Blaze plan. Check billing and budget alerts in Firebase/Google Cloud before deploying.
 
-The GitHub Pages site uses the Android project's public Firebase API key, project ID and bucket name for the Firebase REST APIs. No GitHub token, service-account key, or Firebase Admin credential is sent to the browser. The Owner password is sent only to the callable function over HTTPS; upload requests use the short-lived Firebase ID token returned by Firebase Authentication.
+## Website behaviour
 
-After deploying the function and publishing the merged Storage rules, open the Owner Portal, enter the AADI Owner password, then use Owner → Release Operations → File Library. The User Portal → Downloads & Updates page lists published files with download links only.
+The public Firebase client configuration is the exact Web App configuration already saved for AADI's `aadi-assistant` project. No GitHub token, service-account JSON, or Admin credential is sent to the browser.
+
+After the function is deployed and the Storage rules are merged:
+1. Open the existing Owner Portal and enter the AADI Owner password.
+2. In the existing Owner dashboard open **Release Operations → File Library** and upload the file.
+3. In the existing User Portal open **Downloads & Updates**. Users can view and download the published files only.
