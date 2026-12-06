@@ -28,6 +28,8 @@ async function aadiHandleOwnerSubmit(event) {
     state.page = 'overview';
     closeOwnerGate();
     showWorkspace();
+    if (typeof aadiRenderOwnerDashboardNow === 'function') aadiRenderOwnerDashboardNow();
+    else go('overview');
     $('#connection-label').textContent = 'OWNER SESSION · LOCAL PASSWORD CHECK';
     toast('Owner dashboard unlocked.');
   } catch (err) {
