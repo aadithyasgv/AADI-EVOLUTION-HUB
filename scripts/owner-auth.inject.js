@@ -1,6 +1,6 @@
 /* AADI Owner gate — client-side convenience only.
    IMPORTANT: This password is visible to anyone who can inspect the public website source.
-   Replace the placeholder below in GitHub before using the Owner portal.
+   The SHA-256 verifier below is configured in this repository.
    Do not use this for confidential data or sensitive actions. */
 const AADI_OWNER_PASSWORD_SHA256 = 'b6a311fe3fa4dfd535421635b394e0ba5df32554cc128d875ca20678340ec86d';
 
