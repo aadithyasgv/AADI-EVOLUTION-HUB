@@ -10,6 +10,7 @@ on:
       - "scripts/owner-dashboard.inject.js"
       - "scripts/aadi-immersive-ui.inject.js"
       - "scripts/aadi-orb-simulation.inject.js"
+      - "scripts/aadi-video-studio.inject.js"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
@@ -48,6 +49,7 @@ jobs:
           cat scripts/owner-dashboard.inject.js >> public/src/main.js
           cat scripts/aadi-immersive-ui.inject.js >> public/src/main.js
           cat scripts/aadi-orb-simulation.inject.js >> public/src/main.js
+          cat scripts/aadi-video-studio.inject.js >> public/src/main.js
           node --check --input-type=module < public/src/main.js
           node --check --input-type=module < public/src/firebase-files.js
           node --check firebase-file-library/functions/index.js
