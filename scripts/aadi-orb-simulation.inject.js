@@ -51,7 +51,7 @@
  let w=0,h=0,dpr=1,last=0,raf=0,time=0,hover=-1,selected=-1,drag=-1,floatMode=true,pointer={x:-999,y:-999,px:-999,py:-999,down:false},stars=[],pulseAll=0;
  const rand=(a,b)=>a+Math.random()*(b-a);
  const orbs=labs.map((lab,i)=>({x:0,y:0,vx:rand(-.17,.17),vy:rand(-.14,.14),ax:0,ay:0,r:40,phase:i*2.4,phase2:rand(0,6.28),pulse:0,dragOffsetX:0,dragOffsetY:0}));
- const target=(i)=>{const cols=w<650?2:3,rows=3,rr=orbs[i].r;let col=i%cols,row=Math.floor(i/cols);const x=(col+.5)*w/cols;const y=(row+.5)*h/rows;return{x:Math.max(rr+9,Math.min(w-rr-9,x)),y:Math.max(rr+9,Math.min(h-rr-9,y));};};
+ const target=(i)=>{const cols=w<650?2:3,rows=3,rr=orbs[i].r;let col=i%cols,row=Math.floor(i/cols);const x=(col+.5)*w/cols;const y=(row+.5)*h/rows;return{x:Math.max(rr+9,Math.min(w-rr-9,x)),y:Math.max(rr+9,Math.min(h-rr-9,y))};};
  function resize(){
  const rect=stage.getBoundingClientRect();w=Math.max(1,rect.width);h=Math.max(1,rect.height);dpr=Math.min(2,window.devicePixelRatio||1);
  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
