@@ -1,24 +1,21 @@
-// MERGE this match block into the existing Firebase Storage rules.
-// Do not replace unrelated existing rules for AADI avatars or other app files.
-rules_version = '2';
-service firebase.storage {
-  match /b/{bucket}/o {
-    function aadiOwner() {
-      return request.auth != null
-        && (request.auth.token.owner == true
-          || request.auth.token.role == 'owner');
-    }
+// Paste these declarations INSIDE the existing match /b/{bucket}/o block.
+// Keep your existing user-avatars and other AADI Storage rules unchanged.
+function aadiOwner() {
+  return request.auth != null
+    && (request.auth.token.owner == true
+      || request.auth.token.role == 'owner');
+}
 
-    match /shared-files/{filePath=**} {
-      // User Portal: public read/download only.
-      allow get, list: if true;
+match /shared-files/{filePath=**} {
+  // Public User Portal can list and download shared files.
+  allow get, list: if true;
 
-      // Owner Portal: only a server-issued owner claim can publish/manage files.
-      allow create, update: if aadiOwner()
-        && request.resource.size > 0
-        && request.resource.size <= 2 * 1024 * 1024 * 1024
-        && request.resource.contentType != null;
-      allow delete: if aadiOwner();
-    }
-  }
+  // Only an authenticated AADI Owner can upload or replace a file.
+  allow create, update: if aadiOwner()
+    && request.resource.size > 0
+    && request.resource.size <= 2 * 1024 * 1024 * 1024
+    && request.resource.contentType != null;
+
+  // No delete control is exposed in either web portal.
+  allow delete: if false;
 }
