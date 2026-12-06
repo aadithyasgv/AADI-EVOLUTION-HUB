@@ -22,7 +22,9 @@ const appConfig = {
   authDomain: config.authDomain || (config.projectId + '.firebaseapp.com'),
   projectId: config.projectId,
   storageBucket: config.storageBucket,
-  messagingSenderId: config.messagingSenderId
+  messagingSenderId: config.messagingSenderId,
+  appId: config.appId,
+  measurementId: config.measurementId
 };
 const appName = 'AADIFileLibrary';
 const app = appSdk.getApps().find(function (item) { return item.name === appName; })
