@@ -166,4 +166,37 @@ function bind(){
 }
 const oldRender=renderPage;
 renderPage=function(page){oldRender(page);if(page==="creator"&&!isOwner())bind();};
+/* Creator Studio extensions: persistent user presets and editable on-canvas captions. */
+function aadiCreatorEnhance(){
+ const root=document.querySelector(".aadi-creator");if(!root||root.dataset.enhanced==="1")return;root.dataset.enhanced="1";
+ const style=document.createElement("style");style.textContent=`
+ .ac-user-presets{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}
+ .ac-user-presets button{min-width:0;overflow:hidden;text-overflow:ellipsis}
+ .ac-caption-controls{display:grid;gap:7px;margin-top:8px}
+ .ac-caption-controls input,.ac-caption-controls select{width:100%;min-width:0;background:#22262d;border:1px solid #3b414b;border-radius:6px;color:#eff2f7;padding:7px}
+ .ac-caption-controls label{display:grid;grid-template-columns:1fr auto;gap:5px;color:#bac2ce;font-size:10px}
+ .ac-caption-controls label input{grid-column:1/-1}
+ .ac-preview-title{cursor:move;touch-action:none;user-select:none;white-space:pre-wrap}
+ .ac-preview-title[hidden]{display:none}
+ `;document.head.appendChild(style);
+ const right=root.querySelector(".ac-right");if(!right)return;
+ const presetCard=document.createElement("div");presetCard.className="ac-card";presetCard.innerHTML='<div class="ac-card-title">My saved presets <span class="ac-small">THIS BROWSER</span></div><input id="ac-preset-name" type="text" placeholder="Name this look" style="width:100%;background:#22262d;border:1px solid #3b414b;border-radius:6px;color:#eff2f7;padding:7px"><button class="ac-btn" id="ac-save-preset" style="margin-top:7px;width:100%">＋ Save current look</button><div class="ac-user-presets" id="ac-user-presets"></div>';
+ const captionCard=document.createElement("div");captionCard.className="ac-card";captionCard.innerHTML='<div class="ac-card-title">Text & caption styling</div><div class="ac-caption-controls"><input id="ac-caption-text" type="text" maxlength="160" placeholder="Write your caption"><label>Font size <output id="ac-caption-size-value">19px</output><input id="ac-caption-size" type="range" min="12" max="48" value="19"></label><label>Text color<input id="ac-caption-color" type="color" value="#ffffff"></label><label>Horizontal position <output id="ac-caption-x-value">50%</output><input id="ac-caption-x" type="range" min="5" max="95" value="50"></label><label>Vertical position <output id="ac-caption-y-value">82%</output><input id="ac-caption-y" type="range" min="5" max="95" value="82"></label><button class="ac-btn" id="ac-caption-apply">Apply caption to preview</button><button class="ac-btn" id="ac-caption-clear">Clear preview caption</button></div><p class="ac-small">Drag the caption directly on the vertical preview to reposition it.</p>';
+ right.appendChild(captionCard);right.appendChild(presetCard);
+ const frame=root.querySelector("#ac-frame"),title=root.querySelector("#ac-preview-title");
+ const safeRead=()=>{try{return JSON.parse(localStorage.getItem("aadi.creator.presets")||"[]")}catch(_){return[]}};
+ function listPresets(){const el=root.querySelector("#ac-user-presets");if(!el)return;const items=safeRead();el.innerHTML=items.length?items.map((x,i)=>'<button class="ac-btn" data-user-preset="'+i+'" title="'+esc(x.name)+'">'+esc(x.name)+'</button>').join(""):'<span class="ac-small">No saved looks yet.</span>';el.querySelectorAll("[data-user-preset]").forEach(b=>b.onclick=()=>{const item=items[Number(b.dataset.userPreset)];if(!item)return;["exposure","contrast","warmth","saturation","hue"].forEach(k=>{if(typeof item.values[k]!=="number")return;p[k]=item.values[k];const input=root.querySelector("#ac-"+k),out=root.querySelector("#ac-"+k+"-value");if(input)input.value=p[k];if(out)out.textContent=p[k]+(k==="hue"?"°":"");});applyLook();say("Preset applied: "+item.name);});}
+ root.querySelector("#ac-save-preset").onclick=()=>{const name=root.querySelector("#ac-preset-name").value.trim();if(!name)return say("Enter a preset name");const items=safeRead();items.unshift({name:name.slice(0,32),values:{exposure:p.exposure,contrast:p.contrast,warmth:p.warmth,saturation:p.saturation,hue:p.hue}});try{localStorage.setItem("aadi.creator.presets",JSON.stringify(items.slice(0,24)));root.querySelector("#ac-preset-name").value="";listPresets();say("Preset saved on this browser");}catch(_){say("Browser storage is full; remove some saved site data");}};
+ listPresets();
+ const cap={text:"",size:19,color:"#ffffff",x:50,y:82};
+ function paintCaption(){if(!title)return;title.textContent=cap.text;title.style.fontSize=cap.size+"px";title.style.color=cap.color;title.style.left=cap.x+"%";title.style.top=cap.y+"%";title.style.right="auto";title.style.bottom="auto";title.style.transform="translate(-50%,-50%)";title.hidden=!cap.text;}
+ const fields=[["text","text"],["size","size"],["color","color"],["x","x"],["y","y"]];
+ fields.forEach(([key,id])=>{const el=root.querySelector("#ac-caption-"+id);if(!el)return;el.addEventListener("input",()=>{cap[key]=key==="text"||key==="color"?el.value:Number(el.value);const out=root.querySelector("#ac-caption-"+id+"-value");if(out)out.textContent=key==="size"?cap.size+"px":key==="x"||key==="y"?cap[key]+"%":"";if(key!=="text"||cap.text)paintCaption();});});
+ root.querySelector("#ac-caption-apply").onclick=()=>{cap.text=root.querySelector("#ac-caption-text").value.trim();paintCaption();say(cap.text?"Caption applied":"Enter caption text first");};
+ root.querySelector("#ac-caption-clear").onclick=()=>{cap.text="";root.querySelector("#ac-caption-text").value="";paintCaption();};
+ if(title&&frame){let moving=false;title.addEventListener("pointerdown",e=>{if(!cap.text)return;moving=true;title.setPointerCapture(e.pointerId);e.preventDefault();});title.addEventListener("pointermove",e=>{if(!moving)return;const r=frame.getBoundingClientRect();cap.x=Math.max(5,Math.min(95,(e.clientX-r.left)/r.width*100));cap.y=Math.max(5,Math.min(95,(e.clientY-r.top)/r.height*100));root.querySelector("#ac-caption-x").value=cap.x;root.querySelector("#ac-caption-y").value=cap.y;root.querySelector("#ac-caption-x-value").textContent=Math.round(cap.x)+"%";root.querySelector("#ac-caption-y-value").textContent=Math.round(cap.y)+"%";paintCaption();});title.addEventListener("pointerup",()=>moving=false);title.addEventListener("pointercancel",()=>moving=false);}
+}
+const aadiCreatorBaseRender=renderPage;
+renderPage=function(page){aadiCreatorBaseRender(page);if(page==="creator"&&!isOwner())aadiCreatorEnhance();};
+
 })();
