@@ -1,5 +1,9 @@
-/* Owner password authentication is checked by Firebase Cloud Functions.
-   The password never lives in this website's JavaScript or GitHub. */
+/* AADI Owner gate — client-side convenience only.
+   IMPORTANT: This password is visible to anyone who can inspect the public website source.
+   Replace the placeholder below in GitHub before using the Owner portal.
+   Do not use this for confidential data or sensitive actions. */
+const AADI_OWNER_PASSWORD = 'CHANGE_THIS_TO_YOUR_PASSWORD';
+
 async function aadiHandleOwnerSubmit(event) {
   event.preventDefault();
   event.stopImmediatePropagation();
@@ -7,37 +11,27 @@ async function aadiHandleOwnerSubmit(event) {
   const submit = $('#owner-gate-submit');
   const password = $('#owner-password').value;
   submit.disabled = true;
-  submit.textContent = 'Verifying Owner password…';
+  submit.textContent = 'Checking Owner password…';
   error.textContent = '';
   try {
-    if (!password) throw new Error('Enter your AADI Owner password.');
-    const firebaseFiles = await import('./firebase-files.js');
-    const user = await firebaseFiles.signInOwnerWithPassword(password);
-    const tokenResult = await user.getIdTokenResult(true);
-    if (tokenResult.claims.owner !== true && tokenResult.claims.role !== 'owner') {
-      await firebaseFiles.signOutOwner();
-      throw new Error('This account is not authorised as the AADI Owner.');
+    if (AADI_OWNER_PASSWORD === 'CHANGE_THIS_TO_YOUR_PASSWORD') {
+      throw new Error('Set your Owner password in scripts/owner-auth.inject.js on GitHub first.');
     }
+    if (password !== AADI_OWNER_PASSWORD) throw new Error('Incorrect AADI Owner password.');
     $('#owner-password').value = '';
     state.ownerAuthenticated = true;
     state.portal = 'owner';
     state.demo = false;
     state.demoRole = 'owner';
-    state.session = {
-      isOwner: true,
-      demo: false,
-      firebaseVerified: true,
-      claims: tokenResult.claims,
-      user: user
-    };
+    state.session = { isOwner: true, demo: false, clientPasswordGate: true };
     state.profile = {};
     state.page = 'overview';
     closeOwnerGate();
     showWorkspace();
-    $('#connection-label').textContent = 'FIREBASE-VERIFIED OWNER SESSION';
+    $('#connection-label').textContent = 'OWNER SESSION · LOCAL PASSWORD CHECK';
     toast('Owner dashboard unlocked.');
   } catch (err) {
-    error.textContent = err.message || 'Owner sign-in failed. Check the password and Firebase setup.';
+    error.textContent = err.message || 'Owner sign-in failed.';
     $('#owner-password').select();
   } finally {
     submit.disabled = false;
@@ -46,16 +40,17 @@ async function aadiHandleOwnerSubmit(event) {
 }
 $('#owner-password-form').addEventListener('submit', aadiHandleOwnerSubmit, true);
 
-async function aadiSignOutOwnerFirebase() {
-  try {
-    const firebaseFiles = await import('./firebase-files.js');
-    await firebaseFiles.signOutOwner();
-  } catch (_) {}
-}
-$('#signOut').addEventListener('click', aadiSignOutOwnerFirebase);
+$('#signOut').addEventListener('click', function () {
+  state.ownerAuthenticated = false;
+  state.portal = 'user';
+  state.session = null;
+});
 const aadiUserPortalButton = document.querySelector('[data-enter-portal="user"]');
 if (aadiUserPortalButton) {
-  aadiUserPortalButton.addEventListener('click', aadiSignOutOwnerFirebase);
+  aadiUserPortalButton.addEventListener('click', function () {
+    state.ownerAuthenticated = false;
+    state.session = null;
+  });
 }
 
 if (document.body.dataset.portal === 'owner' || location.pathname.split('/').filter(Boolean).includes('owner')) {
