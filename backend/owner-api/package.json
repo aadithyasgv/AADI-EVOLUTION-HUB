@@ -1,0 +1,15 @@
+{
+  "name": "aadi-owner-api",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:create": "wrangler d1 create aadi-owner-db",
+    "db:migrate": "wrangler d1 execute aadi-owner-db --remote --file=schema.sql",
+    "bucket:create": "wrangler r2 bucket create aadi-apk-releases"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

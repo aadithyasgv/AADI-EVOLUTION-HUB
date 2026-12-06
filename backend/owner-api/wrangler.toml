@@ -1,0 +1,16 @@
+name = "aadi-owner-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ENVIRONMENT = "production"
+ALLOWED_ORIGIN = "https://aadithyasgv.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "aadi-owner-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[[r2_buckets]]
+binding = "RELEASES"
+bucket_name = "aadi-apk-releases"
