@@ -42,6 +42,7 @@ jobs:
           restore_gzip 'main.js.*' public/src/main.js
           cat scripts/owner-file-library.inject.js >> public/src/main.js
           cat scripts/owner-auth.inject.js >> public/src/main.js
+          node --check --input-type=module < public/src/main.js
           restore_gzip 'styles.css.*' public/src/styles.css
           restore_gzip 'firebase.js.*' public/src/firebase.js
           restore_gzip 'app_index.html.*' public/app/index.html
