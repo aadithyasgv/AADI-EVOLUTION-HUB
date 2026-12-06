@@ -1,37 +1,30 @@
-/* Verify the Owner access key with GitHub and reuse it for the File Library.
-   The key is kept in memory only for this browser tab. */
+/* AADI Owner Portal password gate.
+   This static-site check is a convenience gate, not server-side authorization. */
 async function aadiHandleOwnerSubmit(event) {
   event.preventDefault();
   event.stopImmediatePropagation();
   const error = $('#owner-password-error');
   const submit = $('#owner-gate-submit');
-  const accessKey = $('#owner-password').value.trim();
+  const password = $('#owner-password').value;
   submit.disabled = true;
-  submit.textContent = 'Verifying owner…';
+  submit.textContent = 'Checking password…';
   error.textContent = '';
   try {
-    if (!accessKey) throw new Error('Enter your GitHub owner access key.');
-    const headers = {
-      'Accept': 'application/vnd.github+json',
-      'Authorization': 'Bearer ' + accessKey,
-      'X-GitHub-Api-Version': '2022-11-28'
-    };
-    const whoResponse = await fetch('https://api.github.com/user', {
-      headers: headers, cache: 'no-store'
+    if (!password) throw new Error('Enter your AADI Owner password.');
+    const key = await crypto.subtle.importKey(
+      'raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']
+    );
+    const salt = Uint8Array.from('04c26cba5aae90a1a8f5975286d0ad78'.match(/../g), function (v) {
+      return parseInt(v, 16);
     });
-    const who = await whoResponse.json().catch(function () { return {}; });
-    if (!whoResponse.ok) throw new Error('GitHub rejected this access key. Check that it is valid and not expired.');
-    if (String(who.login || '').toLowerCase() !== 'aadithyasgv') {
-      throw new Error('This GitHub account is not the AADI repository owner.');
-    }
-    const repoResponse = await fetch('https://api.github.com/repos/aadithyasgv/AADI-EVOLUTION-HUB', {
-      headers: headers, cache: 'no-store'
-    });
-    const repository = await repoResponse.json().catch(function () { return {}; });
-    if (!repoResponse.ok || !(repository.permissions && (repository.permissions.admin || repository.permissions.push))) {
-      throw new Error('This account does not have write access to the AADI Evolution Hub repository.');
-    }
-    aadiPublishToken = accessKey;
+    const bits = await crypto.subtle.deriveBits({
+      name: 'PBKDF2', salt: salt, iterations: 600000, hash: 'SHA-256'
+    }, key, 256);
+    const actual = Array.from(new Uint8Array(bits)).map(function (v) {
+      return v.toString(16).padStart(2, '0');
+    }).join('');
+    const expected = '5a06e83fb148b9fd3e44cbffb8630d5943ba380046b70b9a681a749ea6709faa';
+    if (actual !== expected) throw new Error('Incorrect AADI Owner password.');
     state.ownerAuthenticated = true;
     state.portal = 'owner';
     state.demo = true;
@@ -39,18 +32,18 @@ async function aadiHandleOwnerSubmit(event) {
     state.session = {
       isOwner: true,
       demo: true,
-      githubVerified: true,
-      user: { uid: 'github-' + who.id, displayName: 'AADI Owner', email: who.login + ' · GitHub', photoURL: who.avatar_url || '' }
+      localPasswordGate: true,
+      user: { uid: 'local-owner', displayName: 'AADI Owner', email: 'Owner Portal', photoURL: '' }
     };
     $('#owner-password').value = '';
     state.profile = {};
     state.page = 'overview';
     closeOwnerGate();
     showWorkspace();
-    $('#connection-label').textContent = 'GITHUB-VERIFIED OWNER SESSION';
-    toast('Owner dashboard unlocked.');
+    $('#connection-label').textContent = 'OWNER PASSWORD UNLOCKED';
+    toast('Owner dashboard opened.');
   } catch (err) {
-    error.textContent = err.message || 'Unable to verify the owner access key.';
+    error.textContent = err.message || 'Unable to verify the Owner password.';
     $('#owner-password').select();
   } finally {
     submit.disabled = false;
