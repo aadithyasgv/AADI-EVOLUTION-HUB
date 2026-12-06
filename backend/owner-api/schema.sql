@@ -12,3 +12,13 @@ CREATE TABLE IF NOT EXISTS releases (
   uploaded_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_releases_uploaded_at ON releases(uploaded_at DESC);
+
+ 
+-- Hashed client fingerprints and timestamps only; never store raw client IP addresses.
+CREATE TABLE IF NOT EXISTS owner_login_attempts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ip_hash TEXT NOT NULL,
+  attempted_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_owner_login_attempts_ip_time
+  ON owner_login_attempts(ip_hash, attempted_at DESC);
