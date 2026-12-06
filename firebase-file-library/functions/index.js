@@ -59,6 +59,10 @@ exports.ownerLogin = onCall({
   assertRateLimit(key, now);
   const submitted = typeof request.data?.password === "string" ? request.data.password : "";
   const expected = ownerPassword.value();
+  if (typeof expected !== "string" || expected.length === 0) {
+    console.error("AADI_OWNER_PASSWORD secret is missing or empty for ownerLogin.");
+    throw new HttpsError("failed-precondition", "AADI Owner sign-in is not configured on the server.");
+  }
   const submittedBytes = Buffer.from(submitted, "utf8");
   const expectedBytes = Buffer.from(expected, "utf8");
   const valid = submittedBytes.length > 0 && submittedBytes.length === expectedBytes.length
