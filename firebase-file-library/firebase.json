@@ -1,0 +1,9 @@
+{
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "aadi-file-library",
+      "runtime": "nodejs22"
+    }
+  ]
+}
