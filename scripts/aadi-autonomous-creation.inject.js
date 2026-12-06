@@ -207,6 +207,7 @@
   function explainError(error) {
     const code = String(error && error.code || "");
     const message = String(error && error.message || "");
+    if (code.includes("operation-not-allowed") || code.includes("auth/admin-restricted-operation")) return "Enable Anonymous sign-in in Firebase Authentication → Sign-in method, then retry.";
     if (code.endsWith("/not-found") || code === "functions/not-found") return "AADI's AI backend is not deployed yet. Deploy the aadiCreate Firebase function first.";
     if (code.endsWith("/unauthenticated") || code === "functions/unauthenticated") return "AADI could not establish your browser profile. Enable Anonymous sign-in in Firebase Authentication.";
     if (code.endsWith("/failed-precondition") || code === "functions/failed-precondition") return message.replace(/^FirebaseError:\s*/i, "");
