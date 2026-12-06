@@ -71,7 +71,7 @@
  if(!floatMode)o.ay+=.045;
  if(pointer.down&&drag!==i){const dx=o.x-pointer.x,dy=o.y-pointer.y,d=Math.hypot(dx,dy)||1,force=Math.max(0,1-d/150)*.11;o.ax+=dx/d*force;o.ay+=dy/d*force;}
  if(drag===i){o.vx=0;o.vy=0;o.x=pointer.x+o.dragOffsetX;o.y=pointer.y+o.dragOffsetY;}
- else{o.vx=(o.vx+o.ax*dt*60)*Math.pow(.985,dt*60);o.vy=(o.vy+o.ay*dt*60)*Math.pow(.985,dt*60);o.x+=o.vx*dt*60;o.y+=o.vy*dt*60;}
+ else{o.vx=(o.vx+o.ax*dt*60)*Math.pow(.94,dt*60);o.vy=(o.vy+o.ay*dt*60)*Math.pow(.985,dt*60);o.x+=o.vx*dt*60;o.y+=o.vy*dt*60;}
  const pad=o.r+5;if(o.x<pad){o.x=pad;o.vx=Math.abs(o.vx)*.72;}if(o.x>w-pad){o.x=w-pad;o.vx=-Math.abs(o.vx)*.72;}if(o.y<pad){o.y=pad;o.vy=Math.abs(o.vy)*.72;}if(o.y>h-pad){o.y=h-pad;o.vy=-Math.abs(o.vy)*.72;}
  });
  for(let i=0;i<orbs.length;i++)for(let j=i+1;j<orbs.length;j++){
