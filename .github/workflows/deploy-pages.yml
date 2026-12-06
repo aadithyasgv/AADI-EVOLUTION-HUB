@@ -12,6 +12,7 @@ on:
       - "scripts/aadi-orb-simulation.inject.js"
       - "scripts/aadi-video-studio.inject.js"
       - "scripts/aadi-creator-studio.inject.js"
+      - "scripts/aadi-autonomous-creation.inject.js"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
@@ -52,6 +53,7 @@ jobs:
           cat scripts/aadi-orb-simulation.inject.js >> public/src/main.js
           cat scripts/aadi-video-studio.inject.js >> public/src/main.js
           cat scripts/aadi-creator-studio.inject.js >> public/src/main.js
+          cat scripts/aadi-autonomous-creation.inject.js >> public/src/main.js
           node --check --input-type=module < public/src/main.js
           node --check --input-type=module < public/src/firebase-files.js
           node --check firebase-file-library/functions/index.js
