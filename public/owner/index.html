@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#050b18" />
+  <meta name="description" content="AADI Evolution Hub — two-portal public preview for the latest AADI Android app." />
+  <title>AADI Evolution Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Orbitron:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../src/styles.css" />
+</head>
+<body data-portal="owner">
+  <style>body[data-portal="owner"] #portal-selection{display:none!important}</style>
+  <div id="app">
+    <section id="portal-selection" class="portal-selection" aria-label="Choose your AADI portal">
+      <div class="portal-grid-bg"></div><div class="portal-scanline"></div>
+      <header class="portal-top"><div class="portal-brand"><span class="portal-brand-orb">A</span><span><b>AADI</b><small>EVOLUTION HUB</small></span></div><div class="portal-status"><i></i> SYSTEM ONLINE <span>·</span> PUBLIC PREVIEW</div></header>
+      <main class="portal-main"><div class="portal-intro"><div class="eyebrow"><span></span> A PERSONAL INTELLIGENCE ECOSYSTEM</div><h1>ENTER THE<br><em>AADI UNIVERSE</em></h1><p>Choose your access point. One ecosystem, two purpose-built command environments.</p></div>
+        <div class="portal-cards">
+          <button class="portal-card user-portal-card" data-enter-portal="user" type="button"><span class="portal-card-index">01 / PERSONAL</span><span class="portal-card-icon user-icon"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="21" r="10"/><path d="M12 53c2-12 9-18 20-18s18 6 20 18"/><path d="M8 32h7M49 32h7M32 4v6M32 54v6"/></svg></span><span class="portal-card-title">USER</span><span class="portal-card-desc">Your personal AADI space. Explore the six-language assistant, one AADI voice, Android companion features, memory and updates.</span><span class="portal-card-bottom"><span>OPEN USER PORTAL</span><b>↗</b></span><span class="portal-card-glow"></span></button>
+          <button class="portal-card owner-portal-card" data-enter-portal="owner" type="button"><span class="portal-card-index">02 / CONTROL</span><span class="portal-card-icon owner-icon"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5 53 16v16c0 14-9 22-21 27C20 54 11 46 11 32V16L32 5Z"/><path d="m22 32 7 7 14-16"/><circle cx="32" cy="32" r="25"/></svg></span><span class="portal-card-title">OWNER</span><span class="portal-card-desc">Your command centre for product operations, user insights, evolution workflow, engineering and release approvals.</span><span class="portal-card-bottom"><span>OPEN OWNER CONSOLE</span><b>↗</b></span><span class="portal-card-glow"></span></button>
+        </div>
+        <div class="portal-footnote"><span class="footline"></span><span>DESIGNED FOR THE NEXT EVOLUTION</span><span class="footline"></span></div>
+      </main><footer class="portal-footer"><span>© AADI EVOLUTION HUB</span><span>USER ACCESS · OWNER ACCESS KEY REQUIRED</span><span>BUILT FOR AADI</span></footer>
+    </section>
+    <section id="workspace" class="workspace hidden">
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand"><span class="brand-orb">A</span><span><b>AADI</b><small id="portal-label">USER PORTAL</small></span></div>
+        <div class="workspace-switch"><span class="switch-label">WORKSPACE</span><span class="workspace-chip" id="workspace-chip">USER SPACE</span></div>
+        <nav id="side-nav" class="side-nav"></nav>
+        <div class="sidebar-bottom">
+          <div class="privacy-mini"><span class="shield">◈</span><span><b>Your data, your control</b><small>Privacy & consent settings</small></span></div>
+          <button class="user-mini" id="mini-profile"><span class="avatar" id="mini-avatar">A</span><span class="mini-copy"><b id="mini-name">AADI User</b><small id="mini-email">Demo workspace</small></span><span class="dots">•••</span></button>
+          <button class="signout-link" id="signOut">Back to User Portal</button>
+        </div>
+      </aside>
+      <main class="main-area">
+        <header class="topbar">
+          <div class="top-left"><button id="mobile-menu" class="icon-btn mobile-only" aria-label="Open navigation">☰</button><div><div class="breadcrumbs" id="breadcrumbs">Overview <span>/</span> User workspace</div><div class="top-subtitle" id="top-subtitle">Your AADI ecosystem at a glance</div></div></div>
+          <div class="top-right"><div class="connection-pill"><i class="live-dot"></i><span id="connection-label">Demo mode</span></div><button class="icon-btn" id="top-notifications" aria-label="Notifications">♧</button><button class="top-avatar" id="top-avatar">A</button></div>
+        </header>
+        <div id="page-root" class="page-root"></div>
+      </main>
+    </section>
+  </div>
+  <div id="modal-root"></div>
+  <section id="owner-password-gate" class="owner-gate" hidden aria-modal="true" role="dialog" aria-labelledby="owner-gate-title">
+    <div class="owner-gate-card">
+      <div class="owner-gate-mark">A</div>
+      <div class="page-kicker">AADI · RESTRICTED AREA</div>
+      <h2 id="owner-gate-title">Owner access</h2>
+      <p>Enter the GitHub owner access key to open the AADI command centre. The same key authorises file publishing.</p>
+      <form id="owner-password-form" autocomplete="on">
+        <label class="owner-password-label" for="owner-password">GITHUB OWNER ACCESS KEY</label>
+        <input id="owner-password" name="password" type="password" autocomplete="current-password" placeholder="Enter GitHub owner access key" required />
+        <div id="owner-password-error" class="owner-gate-error" role="alert" aria-live="polite"></div>
+        <div class="owner-gate-actions">
+          <button type="button" class="btn btn-secondary" id="owner-gate-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="owner-gate-submit">Unlock Owner Portal</button>
+        </div>
+      </form>
+      <p class="owner-gate-warning">Use a fine-grained GitHub token for aadithyasgv/AADI-EVOLUTION-HUB with Contents: Read and write. It stays in memory for this tab only and is cleared when you sign out.</p>
+    </div>
+  </section>
+  <div id="toast-root" class="toast-root"></div>
+  <script type="module" src="../src/main.js"></script>
+</body>
+</html>
