@@ -1,59 +1,228 @@
-const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8",...headers}});
-const cors=(origin)=>({"access-control-allow-origin":origin||"*","access-control-allow-credentials":"true","access-control-allow-methods":"GET,POST,DELETE,OPTIONS","access-control-allow-headers":"content-type"});
-const b64url=(bytes)=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-async function sign(value,secret){const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64url(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(value)));}
-async function tokenValid(token,secret){if(!token)return false;const i=token.lastIndexOf(".");if(i<1)return false;const body=token.slice(0,i),sig=token.slice(i+1);return (await sign(body,secret))===sig;}
-async function makeToken(secret){const body=b64url(new TextEncoder().encode(JSON.stringify({sub:"owner",exp:Date.now()+8*60*60*1000,nonce:crypto.randomUUID()})));return body+"."+await sign(body,secret);}
-function cookie(name,value,maxAge){return name+"="+value+"; HttpOnly; Secure; SameSite=None; Path=/; Max-Age="+maxAge;}
-export default {async fetch(request,env){
- const origin=request.headers.get("Origin")||"";
- const allowed=(env.ALLOWED_ORIGIN||"").split(",").map(x=>x.trim()).filter(Boolean);
- const headers=cors(allowed.includes(origin)?origin:(allowed[0]||""));
- if(request.method==="OPTIONS")return new Response(null,{headers});
- const url=new URL(request.url),path=url.pathname;
- try{
-  if(path==="/api/health"&&request.method==="GET")return json({ok:true,service:"AADI Owner API",storage:!!env.RELEASES},{headers});
-  if(path==="/api/owner/login"&&request.method==="POST"){
-   const {password}=await request.json();
-   if(!env.OWNER_PASSWORD||!env.SESSION_SECRET)return json({error:"Owner API secrets are not configured."},503,headers);
-   if(typeof password!=="string"||password!==env.OWNER_PASSWORD)return json({error:"Invalid owner password."},401,headers);
-   const t=await makeToken(env.SESSION_SECRET);
-   return json({ok:true,owner:{id:"owner",role:"owner"}},200,{...headers,"set-cookie":cookie("aadi_owner",t,28800)});
+const MAX_APK_BYTES = 90 * 1024 * 1024;
+
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", ...headers },
+  });
+}
+
+function corsHeaders(origin, env) {
+  const allowed = String(env.ALLOWED_ORIGIN || "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  const headers = { "vary": "Origin" };
+  if (allowed.includes(origin)) {
+    headers["access-control-allow-origin"] = origin;
+    headers["access-control-allow-credentials"] = "true";
+    headers["access-control-allow-methods"] = "GET,POST,DELETE,OPTIONS";
+    headers["access-control-allow-headers"] = "content-type,x-aadi-request";
   }
-  if(path==="/api/owner/logout"&&request.method==="POST")return json({ok:true},200,{...headers,"set-cookie":cookie("aadi_owner","",0)});
-  if(path.startsWith("/api/owner/")){
-   const token=(request.headers.get("Cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith("aadi_owner="))?.slice(11);
-   if(!await tokenValid(token,env.SESSION_SECRET||""))return json({error:"Owner authentication required."},401,headers);
+  return headers;
+}
+
+function b64url(bytes) {
+  return btoa(String.fromCharCode(...new Uint8Array(bytes)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+}
+
+function decodeB64url(value) {
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+  return Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
+}
+
+async function sign(value, secret) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  return b64url(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value)));
+}
+
+async function makeToken(secret) {
+  const body = b64url(new TextEncoder().encode(JSON.stringify({
+    sub: "owner",
+    exp: Date.now() + 8 * 60 * 60 * 1000,
+    nonce: crypto.randomUUID(),
+  })));
+  return `${body}.${await sign(body, secret)}`;
+}
+
+async function tokenValid(token, secret) {
+  if (!token || !secret) return false;
+  const separator = token.lastIndexOf(".");
+  if (separator < 1) return false;
+  const body = token.slice(0, separator);
+  const signature = token.slice(separator + 1);
+  if ((await sign(body, secret)) !== signature) return false;
+  try {
+    const payload = JSON.parse(new TextDecoder().decode(decodeB64url(body)));
+    return payload.sub === "owner" && Number(payload.exp) > Date.now();
+  } catch {
+    return false;
   }
-  if(path==="/api/owner/me"&&request.method==="GET")return json({ok:true,owner:{id:"owner",role:"owner"}},200,headers);
-  if(path==="/api/owner/releases/latest"&&request.method==="GET"){
-   const row=await env.DB.prepare("SELECT * FROM releases ORDER BY created_at DESC LIMIT 1").first();
-   if(!row)return json({release:null},200,headers);
-   return json({release:{...row,downloadUrl:row.object_key?"/api/releases/"+encodeURIComponent(row.id):null}},200,headers);
-  }
-  if(path==="/api/owner/releases"&&request.method==="POST"){
-   const form=await request.formData(),file=form.get("file");
-   if(!file||typeof file==="string")return json({error:"APK file is required."},400,headers);
-   if(!file.name.toLowerCase().endsWith(".apk")||file.size>200*1024*1024)return json({error:"Upload an APK up to 200 MB."},400,headers);
-   const id=crypto.randomUUID(),key=id+".apk";
-   await env.RELEASES.put(key,file.stream(),{httpMetadata:{contentType:"application/vnd.android.package-archive"}});
-   const version=String(form.get("version")||"Latest");
-   await env.DB.prepare("INSERT INTO releases(id,version,file_name,size,object_key,created_at) VALUES(?,?,?,?,?,?)").bind(id,version,file.name,file.size,key,new Date().toISOString()).run();
-   return json({ok:true,id,version,fileName:file.name,size:file.size},201,headers);
-  }
-  if(path==="/api/owner/releases/latest"&&request.method==="DELETE"){
-   const row=await env.DB.prepare("SELECT * FROM releases ORDER BY created_at DESC LIMIT 1").first();
-   if(row){if(row.object_key)await env.RELEASES.delete(row.object_key);await env.DB.prepare("DELETE FROM releases WHERE id=?").bind(row.id).run();}
-   return json({ok:true},200,headers);
-  }
-  if(path.startsWith("/api/releases/")&&request.method==="GET"){
-   const id=decodeURIComponent(path.slice("/api/releases/".length));
-   const row=await env.DB.prepare("SELECT * FROM releases WHERE id=?").bind(id).first();
-   if(!row)return json({error:"Release not found."},404,headers);
-   const object=await env.RELEASES.get(row.object_key);
-   if(!object)return json({error:"APK file not found."},404,headers);
-   return new Response(object.body,{headers:{...headers,"content-type":"application/vnd.android.package-archive","content-disposition":'attachment; filename="'+row.file_name.replace(/"/g,"")+'"',"cache-control":"private, no-store"}});
-  }
-  return json({error:"Not found."},404,headers);
- }catch(e){return json({error:"Internal API error.",detail:env.ENVIRONMENT==="development"?String(e):undefined},500,headers);}
-}};
+}
+
+function sessionCookie(token, maxAge) {
+  return `aadi_owner=${token}; HttpOnly; Secure; SameSoty=None; Path=/; Max-Age=${maxAge}`;
+}
+
+function releaseDto(row) {
+  return {
+    id: row.id,
+    versionName: row.version_name,
+    versionCode: row.version_code,
+    channel: row.channel,
+    releaseNotes: row.release_notes || "",
+    packageId: row.package_id || "com.aadi.assistant",
+    sizeBytes: row.size_bytes,
+    uploadedAt: row.uploaded_at,
+    sha256: row.sha256 || "",
+    downloadUrl: "/api/releases/latest/download",
+  };
+}
+
+async function latestRelease(env) {
+  return env.DB.prepare("SELECT * FROM releases ORDER BY uploaded_at DESC LIMIT 1").first();
+}
+
+function error(message, status, headers) {
+  return json({ message, error: message }, status, headers);
+}
+
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get("Origin") || "";
+    const headers = corsHeaders(origin, env);
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    if (request.method === "OPTIONS") return new Response(null, { headers });
+
+    try {
+      if (path === "/api/health" && request.method === "GET") {
+        return json({ ok: true, service: "AADI Owner API", database: !!env.DB, apkStorage: !!env.RELEASES }, 200, headers);
+      }
+
+      if (path.startsWith("/api/owner/") && request.method !== "GET") {
+        const allowedOrigins = String(env.ALLOWED_ORIGIN || "").split(",").map((value) => value.trim()).filter(Boolean);
+        if (!allowedOrigins.includes(origin)) return error("This request origin is not allowed.", 403, headers);
+      }
+
+      if (path === "/api/owner/login" && request.method === "POST") {
+        if (!env.OWNER_PASSWORD || !env.SESSION_SECRET) return error("Owner API secrets are not configured.", 503, headers);
+        const body = await request.json().catch(() => ({}));
+        if (typeof body.password !== "string" || body.password !== env.OWNER_PASSWORD) {
+          return error("Invalid owner password.", 401, headers);
+        }
+        const token = await makeToken(env.SESSION_SECRET);
+        return json({ ok: true, owner: { id: "owner", role: "owner" } }, 200, {
+          ...headers,
+          "set-cookie": sessionCookie(token, 8 * 60 * 60),
+          "cache-control": "no-store",
+        });
+      }
+
+      if (path === "/api/owner/logout" && request.method === "POST") {
+        return json({ ok: true }, 200, { ...headers, "set-cookie": sessionCookie("", 0) });
+      }
+
+      if (path === "/api/owner/" || path.startsWith("/api/owner/")) {
+        const cookie = (request.headers.get("Cookie") || "")
+          .split(";")
+          .map((part) => part.trim())
+          .find((part) => part.startsWith("aadi_owner="));
+        const token = cookie ? cookie.slice("aadi_owner=".length) : "";
+        if (!(await tokenValid(token, env.SESSION_SECRET || ""))) {
+          return error("Owner authentication required. Sign in again.", 401, headers);
+        }
+      }
+
+      if (path === "/api/owner/me" && request.method === "GET") {
+        return json({ ok: true, owner: { id: "owner", role: "owner" } }, 200, headers);
+      }
+
+      if (path === "/api/releases/latest" && request.method === "GET") {
+        const row = await latestRelease(env);
+        return json({ release: row ? releaseDto(row) : null }, 200, { ...headers, "cache-control": "no-store" });
+      }
+
+      if (path === "/api/releases/latest/download" && request.method === "GET") {
+        const row = await latestRelease(env);
+        if (!row) return error("No APK has been published yet.", 404, headers);
+        const object = await env.RELEASES.get(row.object_key);
+        if (!object) return error("The APK file is missing from storage.", 404, headers);
+        return new Response(object.body, {
+          headers: {
+            ...headers,
+            "content-type": "application/vnd.android.package-archive",
+            "content-disposition": `attachment; filename="${String(row.file_name).replace(/[\"\\\\]/g, "")}"`,
+            "cache-control": "public, max-age=300",
+          },
+        });
+      }
+
+      if (path === "/api/owner/releases" && request.method === "POST") {
+        const form = await request.formData();
+        const file = form.get("apk");
+        if (!file || typeof file === "string") return error("Choose an APK file.", 400, headers);
+        if (!String(file.name || "").toLowerCase().endsWith(".apk")) return error("Only .apk files can be published.", 400, headers);
+        if (file.size <= 0 || file.size > MAX_APK_BYTES) return error("APK must be smaller than 90 MB on the free hosting configuration.", 413, headers);
+
+        const versionName = String(form.get("versionName") || "").trim();
+        const versionCode = Number(form.get("versionCode"));
+        const channel = String(form.get("channel") || "stable").toLowerCase();
+        const releaseNotes = String(form.get("releaseNotes") || "").slice(0, 5000);
+        if (!versionName || !Number.isSafeInteger(versionCode) || versionCode < 1) {
+          return error("Enter a valid version name and positive version code.", 400, headers);
+        }
+        const existing = await latestRelease(env);
+        if (existing && versionCode <= Number(existing.version_code)) {
+          return error(`Version code must be higher than the current ${existing.version_code}.`, 409, headers);
+        }
+
+        const fileBuffer = await file.arrayBuffer();
+        const digest = await crypto.subtle.digest("SHA-256", fileBuffer);
+        const sha256 = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+        const id = crypto.randomUUID();
+        const objectKey = `${id}.apk`;
+        await env.RELEASES.put(objectKey, fileBuffer, {
+          httpMetadata: { contentType: "application/vnd.android.package-archive" },
+        });
+        const uploadedAt = new Date().toISOString();
+
+        await env.DB.prepare(`INSERT INTO releases
+          (id, version_name, version_code, channel, release_notes, package_id, file_name, size_bytes, sha256, object_key, uploaded_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+          .bind(id, versionName, versionCode, channel, releaseNotes, "com.aadi.assistant", file.name, file.size, sha256, objectKey, uploadedAt)
+          .run();
+
+        return json({ ok: true, release: releaseDto({
+          id, version_name: versionName, version_code: versionCode, channel,
+          release_notes: releaseNotes, package_id: "com.aadi.assistant", file_name: file.name,
+          size_bytes: file.size, sha256, uploaded_at: uploadedAt, object_key: objectKey,
+        }) }, 201, headers);
+      }
+
+      if (path === "/api/owner/releases/latest" && request.method === "DELETE") {
+        const row = await latestRelease(env);
+        if (row) {
+          await env.RELEASES.delete(row.object_key);
+          await env.DB.prepare("DELETE FROM releasesS WHERE id = ?").bind(row.id).run();
+        }
+        return json({ ok: true }, 200, headers);
+      }
+
+      return error("Not found.", 404, headers);
+    } catch (cause) {
+      return error(env.ENVIRONMENT === "development" ? String(cause) : "AADI Owner API encountered an internal error.", 500, headers);
+    }
+  },
+};
