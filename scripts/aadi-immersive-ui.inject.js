@@ -4,7 +4,7 @@ const aadiWebsiteUiStyle = document.createElement("style");
 aadiWebsiteUiStyle.textContent = `
 .aadi-user-home{position:relative;min-height:calc(100vh - 90px);margin:-14px -14px 0;padding:12px 18px 112px;overflow:hidden;background:#020716;color:#effaff;isolation:isolate}
 .aadi-user-home:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 37%,rgba(0,76,180,.23),transparent 52%),linear-gradient(180deg,rgba(1,6,18,.35),#020716 87%);z-index:-1}
-.aadi-home-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 36%;opacity:.52;z-index:-2;filter:saturate(1.25}
+.aadi-home-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 36%;opacity:.52;z-index:-2;filter:saturate(1.25)}
 .aadi-home-top{position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1250px;margin:0 auto;padding:10px 7px 16px}
 .aadi-home-brand{display:flex;align-items:center;gap:13px}.aadi-home-mark{width:54px;height:54px;display:grid;place-items:center;border:2px solid #1dbdff;border-radius:17px;color:#b9f7ff;font:800 30px Orbitron,sans-serif;text-shadow:0 0 17px #32cfff;box-shadow:0 0 22px #168dff66,inset 0 0 18px #168dff44;transform:skew(-7deg)}
 .aadi-home-brand b{font:700 30px Orbitron,sans-serif;letter-spacing:.15em}.aadi-home-brand small{display:block;color:#9ac6e8;font-size:10px;letter-spacing:.16em;margin-top:4px}
