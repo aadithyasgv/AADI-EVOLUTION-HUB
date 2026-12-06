@@ -1,138 +1,111 @@
-/* AADI Owner File Library.
-   Uses Firebase Storage; no GitHub token or second credential field. */
-const AADI_FILE_MAX_BYTES = 2 * 1024 * 1024 * 1024;
+/* AADI GitHub Release Link Manager.
+   GitHub Releases hosts the files; this website only publishes the release URL. */
+const AADI_DEFAULT_RELEASE_URL = 'https://github.com/aadithyasgv/AADI-1.0/releases/tag/v1.0.0';
+const AADI_RELEASE_MANIFEST = new URL('../release.json', import.meta.url).href;
 
-ownerNav[2][1].push(['files', '▤', 'File Library']);
-titles.files = ['File Library', 'Publish files for the AADI User Portal'];
+ownerNav[2][1].push(['releaseLink', '↗', 'Download Link Manager']);
+titles.releaseLink = ['Download Link Manager', 'Manage the release link shown in User Downloads'];
 
-ownerPages.files = function () {
-  return pageHeader('OWNER / RELEASE OPERATIONS / FILE LIBRARY', 'File Library',
-    'Upload files to AADI storage. Published files appear in the User Portal as read-only downloads.')
-    + '<div class="card"><div class="card-head"><h3 class="card-title">Publish a file for users</h3><span class="tag green">Owner only</span></div>'
-    + '<form id="aadi-owner-file-form"><div class="form-grid">'
-    + '<div class="field"><label for="aadi-file-title">File title</label><input class="text-input" id="aadi-file-title" maxlength="150" placeholder="AADI Android build 1.0" required></div>'
-    + '<div class="field"><label for="aadi-file-input">Choose file</label><input class="text-input" id="aadi-file-input" type="file" required><p class="tiny muted" id="aadi-file-size">Any file type · maximum 2 GB.</p></div>'
-    + '<div class="field full"><label for="aadi-file-notes">Description / notes (optional)</label><textarea class="text-input" id="aadi-file-notes" maxlength="5000" placeholder="Tell users what this file contains."></textarea></div></div>'
-    + '<div class="pill-row" style="margin-top:15px"><button class="btn btn-primary" id="aadi-file-publish" type="submit">Upload and publish file</button><button class="btn btn-secondary" id="aadi-file-refresh" type="button">Refresh published files</button></div>'
-    + '<div id="aadi-file-progress-wrap" hidden style="margin-top:14px"><progress id="aadi-file-progress" max="100" value="0" style="width:100%"></progress><div id="aadi-file-status" class="status-line" role="status" aria-live="polite"></div></div>'
-    + '<p class="tiny muted">Files are stored in the AADI Firebase Storage bucket. Users can view and download published files only.</p></form></div>'
-    + '<div class="card" style="margin-top:15px"><div class="card-head"><h3 class="card-title">Published files</h3><span class="tag">Owner library</span></div><div id="aadi-owner-published-files" class="status-line">Loading published files…</div></div>';
+async function aadiGetReleaseLink() {
+  const response = await fetch(AADI_RELEASE_MANIFEST + '?v=' + Date.now(), { cache: 'no-store' });
+  if (!response.ok) throw new Error('Could not load the published AADI release link.');
+  const data = await response.json();
+  return {
+    url: String(data.url || AADI_DEFAULT_RELEASE_URL),
+    title: String(data.title || 'AADI — Latest Release'),
+    updatedAt: String(data.updatedAt || '')
+  };
+}
+
+function aadiIsGitHubReleaseUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.hostname === 'github.com'
+      && /^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases\/(tag|download)\//.test(url.pathname);
+  } catch (_) { return false; }
+}
+
+ownerPages.releaseLink = function () {
+  return pageHeader('OWNER / RELEASE OPERATIONS / PUBLISHING', 'Download Link Manager',
+    'Update the GitHub Release URL displayed to everyone in User Portal → Downloads & Updates.')
+    + '<div class="card"><div class="card-head"><h3 class="card-title">Published AADI release</h3><span class="tag green">Owner only</span></div>'
+    + '<div class="field"><label for="aadi-release-url">GitHub Release URL</label><input class="text-input" id="aadi-release-url" type="url" maxlength="1000" placeholder="https://github.com/owner/repository/releases/tag/version" required></div>'
+    + '<div class="pill-row" style="margin-top:15px"><button class="btn btn-primary" id="aadi-release-save" type="button">Save / Update Link</button><button class="btn btn-secondary" id="aadi-release-refresh" type="button">Reload Current Link</button></div>'
+    + '<p id="aadi-release-status" class="status-line" role="status" aria-live="polite">Loading current published link…</p>'
+    + '<p class="tiny muted">Upload your APK or other files to GitHub Releases yourself, then paste the release page URL here. The website does not upload, store or delete files.</p></div>';
 };
 
 const aadiOriginalUserDownloads = userPages.downloads;
 userPages.downloads = function () {
   return aadiOriginalUserDownloads()
-    + '<div class="card" style="margin-top:15px"><div class="card-head"><h3 class="card-title">Files shared by AADI</h3><span class="tag green">View & download only</span></div>'
-    + '<p class="status-line">Files published by the AADI owner appear here. This is a read-only list; users cannot upload, edit or remove files.</p>'
-    + '<div id="aadi-user-shared-files" class="status-line">Loading published files…</div></div>';
+    + '<div class="card" style="margin-top:15px"><div class="card-head"><h3 class="card-title">AADI Downloads</h3><span class="tag green">Official release</span></div>'
+    + '<p class="status-line" id="aadi-user-release-status">Loading the latest AADI release…</p>'
+    + '<div id="aadi-user-release-link"></div></div>';
 };
 
-function aadiFileSize(bytes) {
-  const n = Number(bytes || 0);
-  if (n < 1024) return n + ' B';
-  if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
-  if (n < 1073741824) return (n / 1048576).toFixed(1) + ' MB';
-  return (n / 1073741824).toFixed(2) + ' GB';
-}
-
-function aadiFileListMarkup(files) {
-  if (!files.length) return '<div class="empty-state">No files have been published yet.</div>';
-  return files.map(function (file) {
-    return '<section style="padding:13px 0;border-bottom:1px solid var(--line,#26384d)">'
-      + '<div class="card-head"><strong>' + esc(file.title || file.fileName) + '</strong>'
-      + '<span class="tag">' + esc(file.uploadedAt ? new Date(file.uploadedAt).toLocaleDateString() : 'Published') + '</span></div>'
-      + (file.notes ? '<p class="status-line">' + esc(file.notes) + '</p>' : '')
-      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-top:8px">'
-      + '<div><strong>' + esc(file.fileName) + '</strong><div class="tiny muted">' + esc(aadiFileSize(file.sizeBytes)) + ' · ' + esc(file.contentType) + '</div></div>'
-      + '<a class="btn btn-secondary" href="' + esc(file.downloadUrl) + '" target="_blank" rel="noopener noreferrer" download>Download file ↓</a></div></section>';
-  }).join('');
-}
-
-async function aadiRenderSharedFiles(target) {
-  if (!target) return;
-  target.textContent = 'Loading published files…';
+async function aadiRenderUserRelease() {
+  const status = $('#aadi-user-release-status');
+  const target = $('#aadi-user-release-link');
+  if (!status || !target) return;
   try {
-    const library = await import('./firebase-files.js');
-    const files = await library.listSharedFiles();
-    target.innerHTML = aadiFileListMarkup(files);
+    const release = await aadiGetReleaseLink();
+    status.textContent = release.title + (release.updatedAt ? ' · Updated ' + new Date(release.updatedAt).toLocaleDateString() : '');
+    target.innerHTML = '<a class="btn btn-primary" href="' + esc(release.url) + '" target="_blank" rel="noopener noreferrer">Open GitHub Release & Download ↗</a>';
   } catch (error) {
-    target.textContent = 'AADI file storage is not available yet: ' + (error.message || 'Please try again later.');
+    status.textContent = error.message || 'The release link is temporarily unavailable.';
   }
 }
 
-function aadiBindOwnerFileLibrary() {
-  const form = $('#aadi-owner-file-form');
-  if (!form) return;
-  const fileInput = $('#aadi-file-input');
-  const titleInput = $('#aadi-file-title');
-  const notesInput = $('#aadi-file-notes');
-  const button = $('#aadi-file-publish');
-  const progressWrap = $('#aadi-file-progress-wrap');
-  const progress = $('#aadi-file-progress');
-  const status = $('#aadi-file-status');
+async function aadiBindReleaseManager() {
+  const input = $('#aadi-release-url');
+  const status = $('#aadi-release-status');
+  const save = $('#aadi-release-save');
+  const refresh = $('#aadi-release-refresh');
+  if (!input || !status || !save || !refresh) return;
 
-  $('#aadi-file-refresh').onclick = function () {
-    aadiRenderSharedFiles($('#aadi-owner-published-files'));
-  };
-  fileInput.onchange = function () {
-    const file = fileInput.files && fileInput.files[0];
-    $('#aadi-file-size').textContent = file
-      ? file.name + ' · ' + aadiFileSize(file.size)
-      : 'Any file type · maximum 2 GB.';
-  };
-
-  aadiRenderSharedFiles($('#aadi-owner-published-files'));
-  form.onsubmit = async function (event) {
-    event.preventDefault();
-    const file = fileInput.files && fileInput.files[0];
-    const title = titleInput.value.trim();
-    if (!file || !title) { toast('Enter a file title and choose a file.'); return; }
-    if (!file.size || file.size > AADI_FILE_MAX_BYTES) {
-      toast('Choose a non-empty file up to 2 GB.');
+  async function load() {
+    status.textContent = 'Loading current published link…';
+    try {
+      const release = await aadiGetReleaseLink();
+      input.value = release.url;
+      status.textContent = 'Current link is live for all visitors.';
+    } catch (error) {
+      input.value = AADI_DEFAULT_RELEASE_URL;
+      status.textContent = error.message || 'Could not load current link.';
+    }
+  }
+  refresh.onclick = load;
+  save.onclick = async function () {
+    const url = input.value.trim();
+    if (!aadiIsGitHubReleaseUrl(url)) {
+      status.textContent = 'Enter a valid https://github.com/.../releases/tag/... or /download/... URL.';
       return;
     }
-
-    button.disabled = true;
-    progressWrap.hidden = false;
-    progress.value = 0;
-    status.textContent = 'Preparing secure Firebase upload…';
+    save.disabled = true;
+    status.textContent = 'Saving the new release link to GitHub…';
     try {
       const library = await import('./firebase-files.js');
-      status.textContent = 'Uploading ' + file.name + '…';
-      const uploaded = await library.uploadSharedFile(
-        file,
-        title,
-        notesInput.value.trim(),
-        function (transferred, total) {
-          progress.value = total > 0 ? Math.round((transferred / total) * 100) : 0;
-          status.textContent = 'Uploading ' + file.name + ' · ' + progress.value + '%';
-        }
-      );
-      progress.value = 100;
-      status.textContent = 'Published successfully. The file is now visible in User Portal → Downloads & Updates.';
-      toast('File published for AADI users.');
-      form.reset();
-      $('#aadi-file-size').textContent = 'Any file type · maximum 2 GB.';
-      await aadiRenderSharedFiles($('#aadi-owner-published-files'));
+      await library.updatePublishedReleaseLink(url);
+      status.textContent = 'Saved. The new link is now published for all User Portal visitors.';
+      toast('AADI download link updated.');
     } catch (error) {
-      status.textContent = 'Upload failed: ' + (error.message || 'Unknown Firebase error.');
-      toast('File upload failed.');
+      status.textContent = 'Could not publish the link: ' + (error.message || 'Publishing service unavailable.');
+      toast('Release link was not changed.');
     } finally {
-      button.disabled = false;
+      save.disabled = false;
     }
   };
+  await load();
 }
 
 const aadiPreviousBindOwner = bindOwner;
 bindOwner = function (page) {
   aadiPreviousBindOwner(page);
-  if (page === 'files') aadiBindOwnerFileLibrary();
+  if (page === 'releaseLink') aadiBindReleaseManager();
 };
 
 const aadiPreviousBindPage = bindPage;
 bindPage = function (page) {
   aadiPreviousBindPage(page);
-  if (page === 'downloads' && !isOwner()) {
-    aadiRenderSharedFiles($('#aadi-user-shared-files'));
-  }
+  if (page === 'downloads' && !isOwner()) aadiRenderUserRelease();
 };
