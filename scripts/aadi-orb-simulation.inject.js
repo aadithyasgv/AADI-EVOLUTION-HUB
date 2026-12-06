@@ -48,7 +48,7 @@
  const ctx=canvas.getContext("2d",{alpha:false,desynchronized:true});if(!ctx)return;
  const stage=document.getElementById("aadi-orb-stage"),hud=document.getElementById("aadi-orb-hud"),infoTitle=document.getElementById("aadi-orb-inspect-title"),infoDesc=document.getElementById("aadi-orb-inspect-desc"),returnBtn=document.getElementById("aadi-orb-return");
  const legendBtns=Array.from(root.querySelectorAll("[data-lab-index]"));
- let w=0,h=0,dpr=1,last=0,raf=0,time=0,hover=-1,selected=-1,drag=-1,floatMode=true,pointer={x:-999,y:-999,px:-999,py:-999,down:false},stars=[],pulseAll=0;
+ let w=0,h=0,dpr=1,last=0,raf=0,time=0,hover=-1,selected=-1,drag=-1,floatMode=true,pointer={x:-999,y:-999,px:-999,py:-999,down:false,active:false},stars=[],pulseAll=0;
  const rand=(a,b)=>a+Math.random()*(b-a);
  const orbs=labs.map((lab,i)=>({x:0,y:0,vx:rand(-.17,.17),vy:rand(-.14,.14),ax:0,ay:0,r:40,phase:i*2.4,phase2:rand(0,6.28),pulse:0,dragOffsetX:0,dragOffsetY:0}));
  const target=(i)=>{const cols=w<650?2:3,rows=w<650?3:2,rr=orbs[i].r;let col=i%cols,row=Math.floor(i/cols);const x=(col+.5)*w/cols;const y=(row+.5)*h/rows;return{x:Math.max(rr+9,Math.min(w-rr-9,x)),y:Math.max(rr+9,Math.min(h-rr-9,y))};};
@@ -78,18 +78,19 @@
  }
  }
  function glassOrb(i,o){
- const color=labs[i].color,active=hover===i||selected===i||drag===i;const r=o.r*(1+.022*Math.sin(time*1.7+o.phase)+o.pulse*.035),x=o.x,y=o.y;
+ const color=labs[i].color,active=hover===i||selected===i||drag===i;const r=o.r*(1+.022*Math.sin(time*1.7+o.phase)+o.pulse*.035),x=o.x,y=o.y,proximity=pointer.active?Math.max(0,1-Math.hypot(pointer.x-x,pointer.y-y)/(r*2.4)):0;
  ctx.save();
- ctx.shadowColor=color;ctx.shadowBlur=(active?34:22)+pulseAll*10;ctx.globalAlpha=.22;ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r*1.13,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.globalAlpha=1;
+ ctx.shadowColor=color;ctx.shadowBlur=(active?34:22)+pulseAll*10+proximity*18;ctx.globalAlpha=.22;ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r*1.13,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.globalAlpha=1;
  const fill=ctx.createRadialGradient(x-r*.34,y-r*.38,r*.02,x,y,r*1.12);fill.addColorStop(0,"#ffffff4a");fill.addColorStop(.18,color+"66");fill.addColorStop(.48,"#17243a");fill.addColorStop(.78,"#101725");fill.addColorStop(1,"#080d17");
  ctx.fillStyle=fill;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
  ctx.save();ctx.beginPath();ctx.arc(x,y,r*.91,0,Math.PI*2);ctx.clip();
  for(let k=0;k<4;k++){
- ctx.beginPath();for(let q=0;q<=60;q++){const a=q/60*Math.PI*2,rad=r*(.36+k*.115)+Math.sin(a*(3+k%2)+time*(.8+k*.12)+o.phase)*r*.035;const px=x+Math.cos(a+time*.09*k)*rad,py=y+Math.sin(a+time*.09*k)*rad; if(q===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}ctx.closePath();ctx.strokeStyle=color;ctx.globalAlpha=.15+k*.06;ctx.lineWidth=1.1;ctx.stroke();
+ ctx.beginPath();for(let q=0;q<=60;q++){const a=q/60*Math.PI*2,rad=r*(.36+k*.115)+Math.sin(a*(3+k%2)+time*(.8+k*.12)+o.phase)*r*(.035+proximity*.035);const px=x+Math.cos(a+time*.09*k)*rad,py=y+Math.sin(a+time*.09*k)*rad; if(q===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}ctx.closePath();ctx.strokeStyle=color;ctx.globalAlpha=.15+k*.06;ctx.lineWidth=1.1;ctx.stroke();
  }
  for(let p=0;p<14;p++){const a=time*.26+p*2.399+o.phase,rr=r*(.12+(p%5)*.13);ctx.globalAlpha=.35+.3*Math.sin(time+p);ctx.fillStyle=p%2?"#f3f7ff":color;ctx.beginPath();ctx.arc(x+Math.cos(a)*rr,y+Math.sin(a*1.13)*rr,1.1+(p%3)*.35,0,Math.PI*2);ctx.fill();}
  ctx.restore();ctx.globalAlpha=1;
  const rim=ctx.createRadialGradient(x,y,r*.72,x,y,r*1.03);rim.addColorStop(0,"#ffffff00");rim.addColorStop(.78,"#ffffff00");rim.addColorStop(.92,color+"99");rim.addColorStop(1,"#ffffffbb");ctx.fillStyle=rim;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+ if(proximity>.02){ctx.beginPath();ctx.arc(x,y,r+5+Math.sin(time*5)*3,0,Math.PI*2);ctx.strokeStyle=color;ctx.globalAlpha=proximity*.2;ctx.lineWidth=1.3;ctx.stroke();ctx.globalAlpha=1;}
  ctx.beginPath();ctx.arc(x,y,r,Math.PI*1.08,Math.PI*1.55);ctx.strokeStyle="#ffffffb0";ctx.lineWidth=Math.max(1,r*.035);ctx.globalAlpha=.55;ctx.stroke();ctx.globalAlpha=1;
  const font=Math.max(15,r*.31);ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="700 "+font+"px system-ui, sans-serif";ctx.fillStyle="#f8fbff";ctx.shadowColor=color;ctx.shadowBlur=9;ctx.fillText("Aadi",x,y+1);ctx.shadowBlur=0;
  if(active){ctx.font="600 8px system-ui,sans-serif";ctx.fillStyle="#d7dfeb";ctx.globalAlpha=.8;ctx.fillText(labs[i].name,x,y+r+13);ctx.globalAlpha=1;}
@@ -104,12 +105,12 @@
  }
  function hit(x,y){let best=-1,dist=Infinity;orbs.forEach((o,i)=>{const d=Math.hypot(x-o.x,y-o.y);if(d<o.r+8&&d<dist){best=i;dist=d;}});return best;}
  function coords(e){const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
- function pointerDown(e){const p=coords(e);pointer.x=p.x;pointer.y=p.y;pointer.px=p.x;pointer.py=p.y;pointer.down=true;drag=hit(p.x,p.y);if(drag>=0){const o=orbs[drag];o.dragOffsetX=o.x-p.x;o.dragOffsetY=o.y-p.y;canvas.classList.add("dragging");canvas.setPointerCapture(e.pointerId);selected=drag;hover=drag;infoTitle.textContent=labs[drag].name;infoDesc.textContent=labs[drag].desc;returnBtn.hidden=false;legendBtns.forEach((b,n)=>b.classList.toggle("active",n===drag));hud.textContent="DRAG TO REPOSITION · RELEASE TO FLOAT";}else{selected=-1;hover=-1;returnBtn.hidden=true;legendBtns.forEach(b=>b.classList.remove("active"));}}
- function pointerMove(e){const p=coords(e);pointer.px=pointer.x;pointer.py=pointer.y;pointer.x=p.x;pointer.y=p.y;if(drag>=0){const o=orbs[drag];o.x=p.x+o.dragOffsetX;o.y=p.y+o.dragOffsetY;o.vx=(p.x-pointer.px)*.7;o.vy=(p.y-pointer.py)*.7;return;}hover=hit(p.x,p.y);canvas.style.cursor=hover>=0?"pointer":"grab";if(hover>=0){infoTitle.textContent=labs[hover].name;infoDesc.textContent=labs[hover].desc;}}
+ function pointerDown(e){const p=coords(e);pointer.x=p.x;pointer.y=p.y;pointer.px=p.x;pointer.py=p.y;pointer.down=true;pointer.active=true;drag=hit(p.x,p.y);if(drag>=0){const o=orbs[drag];o.dragOffsetX=o.x-p.x;o.dragOffsetY=o.y-p.y;canvas.classList.add("dragging");canvas.setPointerCapture(e.pointerId);selected=drag;hover=drag;infoTitle.textContent=labs[drag].name;infoDesc.textContent=labs[drag].desc;returnBtn.hidden=false;legendBtns.forEach((b,n)=>b.classList.toggle("active",n===drag));hud.textContent="DRAG TO REPOSITION · RELEASE TO FLOAT";}else{selected=-1;hover=-1;returnBtn.hidden=true;legendBtns.forEach(b=>b.classList.remove("active"));}}
+ function pointerMove(e){const p=coords(e);pointer.active=true;pointer.px=pointer.x;pointer.py=pointer.y;pointer.x=p.x;pointer.y=p.y;if(drag>=0){const o=orbs[drag];o.x=p.x+o.dragOffsetX;o.y=p.y+o.dragOffsetY;o.vx=(p.x-pointer.px)*.7;o.vy=(p.y-pointer.py)*.7;return;}hover=hit(p.x,p.y);canvas.style.cursor=hover>=0?"pointer":"grab";if(hover>=0){infoTitle.textContent=labs[hover].name;infoDesc.textContent=labs[hover].desc;}}
  function pointerUp(e){if(drag>=0){const i=drag;orbs[i].vx=Math.max(-16,Math.min(16,orbs[i].vx));orbs[i].vy=Math.max(-16,Math.min(16,orbs[i].vy));orbs[i].pulse=1;hud.textContent="RELEASED · ORB FLOATING WITH MOMENTUM";}else{const i=hit(pointer.x,pointer.y);if(i>=0){orbs[i].pulse=1;selected=i;infoTitle.textContent=labs[i].name;infoDesc.textContent=labs[i].desc;returnBtn.hidden=false;legendBtns.forEach((b,n)=>b.classList.toggle("active",n===i));}}
  drag=-1;pointer.down=false;canvas.classList.remove("dragging");}
  canvas.addEventListener("pointerdown",pointerDown);canvas.addEventListener("pointermove",pointerMove);canvas.addEventListener("pointerup",pointerUp);canvas.addEventListener("pointercancel",pointerUp);
- canvas.addEventListener("pointerleave",()=>{if(drag<0)hover=-1;});
+ canvas.addEventListener("pointerleave",()=>{if(drag<0)hover=-1;pointer.active=false;});
  function choose(i){if(i<0||i>=orbs.length)return;selected=i;hover=i;orbs[i].pulse=1;infoTitle.textContent=labs[i].name;infoDesc.textContent=labs[i].desc;returnBtn.hidden=false;legendBtns.forEach((b,n)=>b.classList.toggle("active",n===i));}
  function clearFocus(){selected=-1;hover=-1;returnBtn.hidden=true;legendBtns.forEach(b=>b.classList.remove("active"));infoTitle.textContent="AADI ENERGY FIELD";infoDesc.textContent="Touch or drag any orb. Release to send it floating with momentum.";hud.textContent="DRAG TO MOVE · RELEASE TO FLOAT · TAP TO PULSE";}
  legendBtns.forEach((b,i)=>b.addEventListener("click",()=>choose(i)));returnBtn.addEventListener("click",clearFocus);
