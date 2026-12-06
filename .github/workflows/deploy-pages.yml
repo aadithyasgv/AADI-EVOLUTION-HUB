@@ -8,6 +8,7 @@ on:
       - "scripts/owner-file-library.inject.js"
       - "scripts/owner-auth.inject.js"
       - "scripts/owner-dashboard.inject.js"
+      - "scripts/aadi-immersive-ui.inject.js"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
@@ -44,6 +45,7 @@ jobs:
           cat scripts/owner-file-library.inject.js >> public/src/main.js
           cat scripts/owner-auth.inject.js >> public/src/main.js
           cat scripts/owner-dashboard.inject.js >> public/src/main.js
+          cat scripts/aadi-immersive-ui.inject.js >> public/src/main.js
           node --check --input-type=module < public/src/main.js
           node --check --input-type=module < public/src/firebase-files.js
           node --check firebase-file-library/functions/index.js
