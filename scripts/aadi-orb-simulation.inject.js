@@ -64,14 +64,13 @@
  stars.forEach(s=>{ctx.globalAlpha=s.a*(.6+.4*Math.sin(time*.7+s.phase));ctx.fillStyle="#d6e6ff";ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();});ctx.globalAlpha=1;
  }
  function orbPhysics(dt){
- const spring=floatMode?1.05:0.24;
  orbs.forEach((o,i)=>{
- const p=target(i);o.ax=(p.x-o.x)*spring*.9;o.ay=(p.y-o.y)*spring*.9;
+ const p=target(i);o.ax=(p.x-o.x)*.00085;o.ay=(p.y-o.y)*.00085;
  o.ax+=Math.sin(time*.62+o.phase)*.13;o.ay+=Math.cos(time*.7+o.phase2)*.12;
  if(!floatMode)o.ay+=.045;
  if(pointer.down&&drag!==i){const dx=o.x-pointer.x,dy=o.y-pointer.y,d=Math.hypot(dx,dy)||1,force=Math.max(0,1-d/150)*.11;o.ax+=dx/d*force;o.ay+=dy/d*force;}
  if(drag===i){o.vx=0;o.vy=0;o.x=pointer.x+o.dragOffsetX;o.y=pointer.y+o.dragOffsetY;}
- else{o.vx=(o.vx+o.ax*dt*60)*Math.pow(.94,dt*60);o.vy=(o.vy+o.ay*dt*60)*Math.pow(.985,dt*60);o.x+=o.vx*dt*60;o.y+=o.vy*dt*60;}
+ else{o.vx=(o.vx+o.ax*dt*60)*Math.pow(.94,dt*60);o.vy=(o.vy+o.ay*dt*60)*Math.pow(.94,dt*60);o.x+=o.vx*dt*60;o.y+=o.vy*dt*60;}
  const pad=o.r+5;if(o.x<pad){o.x=pad;o.vx=Math.abs(o.vx)*.72;}if(o.x>w-pad){o.x=w-pad;o.vx=-Math.abs(o.vx)*.72;}if(o.y<pad){o.y=pad;o.vy=Math.abs(o.vy)*.72;}if(o.y>h-pad){o.y=h-pad;o.vy=-Math.abs(o.vy)*.72;}
  });
  for(let i=0;i<orbs.length;i++)for(let j=i+1;j<orbs.length;j++){
