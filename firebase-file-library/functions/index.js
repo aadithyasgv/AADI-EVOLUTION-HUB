@@ -259,9 +259,9 @@ exports.aadiCreate = onCall({
   if (!content) throw new HttpsError("internal", "The AI provider did not return a deliverable.");
   const updatedMemory = cleanAadiString(output.styleMemory, 3000) || styleMemory;
   let memorySaved = false;
-  if (firestoreReady && updatedMemory) {
+  if (firestoreReady) {
     try {
-      await profileRef.set({ styleMemory: updatedMemory, styleUpdatedAt: new Date(), lastActiveAt: new Date() }, { merge: true });
+      await profileRef.set({ styleMemory: updatedMemory || styleMemory, styleUpdatedAt: new Date(), lastActiveAt: new Date() }, { merge: true });
       memorySaved = true;
     } catch (error) {
       console.warn("AADI could not save user style memory:", error?.message || error);
