@@ -10,7 +10,7 @@ ownerPages.files = function () {
     'Upload a file once. Published files appear in the existing User Portal Downloads section as read-only downloads.')
     + '<div class="card"><div class="card-head"><h3 class="card-title">Publish a file for users</h3><span class="tag green">Owner only</span></div>'
     + '<form id="aadi-owner-file-form"><div class="form-grid">'
-    + '<div class="field full"><label for="aadi-file-token">GitHub publishing token</label><input class="text-input" id="aadi-file-token" type="password" autocomplete="off" placeholder="Fine-grained token · Contents read/write" required><p class="tiny muted">Create a fine-grained token limited to this repository with Contents: Read and write. It remains in tab memory only and is cleared when you sign out.</p></div>'
+    + '<div class="field full"><div class="status-line"><span class="tag green">Owner authenticated</span> Your verified owner access key will be used for this upload. It is held in memory only and cleared when you sign out.</div></div>'
     + '<div class="field"><label for="aadi-file-title">File title</label><input class="text-input" id="aadi-file-title" maxlength="100" placeholder="AADI Android build 1.0" required></div>'
     + '<div class="field"><label for="aadi-file-input">Choose file</label><input class="text-input" id="aadi-file-input" type="file" required><p class="tiny muted" id="aadi-file-size">Any file type · maximum 2 GB.</p></div>'
     + '<div class="field full"><label for="aadi-file-notes">Description / notes (optional)</label><textarea class="text-input" id="aadi-file-notes" maxlength="5000" placeholder="Tell users what this file contains."></textarea></div></div>'
@@ -79,12 +79,9 @@ function aadiRenderFiles(target) {
 function aadiBindFileLibrary() {
   const form = $('#aadi-owner-file-form');
   if (!form) return;
-  const token = $('#aadi-file-token');
   const file = $('#aadi-file-input');
   const status = $('#aadi-file-status');
   const button = $('#aadi-file-publish');
-  if (aadiPublishToken) token.value = aadiPublishToken;
-  token.oninput = function () { aadiPublishToken = token.value.trim(); };
   $('#aadi-file-refresh').onclick = function () { aadiRenderFiles($('#aadi-owner-published-files')); };
   file.onchange = function () {
     const f = file.files && file.files[0];
@@ -93,10 +90,10 @@ function aadiBindFileLibrary() {
   aadiRenderFiles($('#aadi-owner-published-files'));
   form.onsubmit = async function (event) {
     event.preventDefault();
-    const accessToken = token.value.trim();
+    const accessToken = aadiPublishToken;
     const selected = file.files && file.files[0];
     const title = $('#aadi-file-title').value.trim();
-    if (!accessToken || !selected || !title) { toast('Enter the publishing token, file title and choose a file.'); return; }
+    if (!accessToken || !selected || !title) { toast('The owner session is missing. Sign out and authenticate again.'); return; }
     if (!selected.size || selected.size > 2 * 1024 * 1024 * 1024) { toast('Choose a non-empty file up to 2 GB.'); return; }
     aadiPublishToken = accessToken;
     button.disabled = true;
@@ -134,7 +131,6 @@ function aadiBindFileLibrary() {
       status.textContent = 'Published. The file is now available in the User Portal Downloads section.';
       toast('File published for AADI users.');
       form.reset();
-      token.value = aadiPublishToken;
       $('#aadi-file-size').textContent = 'Any file type · maximum 2 GB.';
       aadiRenderFiles($('#aadi-owner-published-files'));
     } catch (e) {
