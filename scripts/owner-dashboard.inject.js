@@ -47,3 +47,15 @@ document.addEventListener('click', function (event) {
   }
   if (event.target.closest('#aadi-owner-signout')) document.querySelector('#signOut')?.click();
 });
+
+/* Add the matching animated AADI scene to the User Portal home page. */
+if (typeof userPages !== 'undefined' && userPages.home) {
+  const aadiOriginalUserHome = userPages.home;
+  userPages.home = function () {
+    const original = aadiOriginalUserHome();
+    const scene = '<section class="aadi-owner-hero" style="margin-bottom:20px;min-height:220px">'
+      + '<div class="aadi-owner-copy"><div class="aadi-owner-kicker">AADI / PERSONAL ASSISTANT</div><h2>Your AADI universe.</h2><p>One assistant. Six languages. Your personal intelligence space.</p><span class="tag green">AADI HUB ONLINE</span></div>'
+      + '<div class="aadi-owner-orbscene" aria-label="Animated AADI holographic orb"><div class="aadi-owner-ring"></div><div class="aadi-owner-ring ring-two"></div><div class="aadi-owner-ring ring-three"></div><div class="aadi-owner-orb"></div><div class="aadi-owner-beam"></div></div></section>';
+    return scene + original;
+  };
+}
