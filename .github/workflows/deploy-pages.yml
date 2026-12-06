@@ -17,13 +17,13 @@ permissions:
 
 concurrency:
   group: github-pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment_1.outputs.page_url || steps.deployment_2.outputs.page_url || steps.deployment_3.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -64,6 +64,34 @@ jobs:
         with:
           path: public
 
-      - name: Deploy website
-        id: deployment
+      - name: Deploy website (attempt 1)
+        id: deployment_1
         uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - name: Retry Pages deployment (attempt 2)
+        id: deployment_2
+        if: steps.deployment_1.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - name: Retry Pages deployment (attempt 3)
+        id: deployment_3
+        if: steps.deployment_1.outcome == 'failure' && steps.deployment_2.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - name: Confirm Pages deployment succeeded
+        if: always()
+        shell: bash
+        env:
+          DEPLOYMENT_1: ${{ steps.deployment_1.outcome }}
+          DEPLOYMENT_2: ${{ steps.deployment_2.outcome }}
+          DEPLOYMENT_3: ${{ steps.deployment_3.outcome }}
+        run: |
+          if [[ "$DEPLOYMENT_1" == "success" || "$DEPLOYMENT_2" == "success" || "$DEPLOYMENT_3" == "success" ]]; then
+            echo "AADI Evolution Hub was published successfully."
+          else
+            echo "::error::GitHub Pages rejected all three deployment attempts. The build artifact was created successfully; inspect the Pages deployment status in repository Settings."
+            exit 1
+          fi
