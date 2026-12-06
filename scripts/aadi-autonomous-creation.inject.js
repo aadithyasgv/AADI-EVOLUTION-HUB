@@ -2,6 +2,17 @@
 (function () {
   "use strict";
   if (typeof userPages === "undefined" || typeof renderPage !== "function") return;
+  if (typeof titles !== "undefined") {
+    titles.creator = ["AADI Creation Engine", "Describe what you need. AADI creates it and refines it with you."];
+    titles["video-studio"] = titles.creator;
+  }
+  if (Array.isArray(userNav)) {
+    userNav.forEach(group => {
+      if (Array.isArray(group) && Array.isArray(group[1])) {
+        group[1] = group[1].filter(item => !Array.isArray(item) || item[0] !== "video-studio");
+      }
+    });
+  }
 
   const css = document.createElement("style");
   css.textContent = `
@@ -69,6 +80,8 @@
   const esc = (value) => String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   const state = { conversation: [], attachments: [], busy: false, uid: "", styleMemory: "", memoryMode: "browser", latest: null, recognizer: null, voiceOn: false, objectUrls: [] };
   const allowedText = /\.(txt|md|markdown|csv|json|js|jsx|ts|tsx|py|html|css|xml|yaml|yml|toml|sql|java|kt|c|cpp|h|sh|ps1|bat|ini|log|svg)$/i;
+
+  userPages["video-studio"] = function () { return userPages.creator(); };
 
   userPages.creator = function () {
     return '<section class="aadi-engine" id="aadi-engine">'
