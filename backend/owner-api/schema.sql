@@ -10,4 +10,5 @@ CREATE TABLE IF NOT EXISTS releases (
   sha256 TEXT NOT NULL,
   object_key TEXT NOT NULL,
   uploaded_at TEXT NOT NULL
-Nยิ‘PUHS‘VQ“ีVTีศYÜ[X\ู\ืÝ\ุYYุ]ำ[X\ู\ส\ุYYุ]TะสNย
+);
+CREATE INDEX IF NOT EXISTS idx_releases_uploaded_at ON releases(uploaded_at DESC);
