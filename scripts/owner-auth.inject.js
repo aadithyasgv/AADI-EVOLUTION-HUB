@@ -58,3 +58,7 @@ async function aadiHandleOwnerSubmit(event) {
   }
 }
 $('#owner-password-form').addEventListener('submit', aadiHandleOwnerSubmit, true);
+if (document.body.dataset.portal === 'owner' || location.pathname.split('/').filter(Boolean).includes('owner')) {
+  $('#portal-selection').classList.add('hidden');
+  openOwnerGate();
+}
