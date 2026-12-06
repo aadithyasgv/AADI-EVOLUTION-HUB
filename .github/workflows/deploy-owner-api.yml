@@ -39,9 +39,9 @@ jobs:
       - name: Validate deployment secrets
         shell: bash
         env:
-          CLOUDFLARE_API_TOKEN: \${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: \${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          AADI_OWNER_PASSWORD: \${{ secrets.AADI_OWNER_PASSWORD }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AADI_OWNER_PASSWORD: ${{ secrets.AADI_OWNER_PASSWORD }}
         run: |
           set -euo pipefail
           [[ -n "$CLOUDFLARE_API_TOKEN" ]] || { echo "Missing repository secret: CLOUDFLARE_API_TOKEN"; exit 1; }
@@ -55,16 +55,16 @@ jobs:
       - name: Provision Cloudflare resources and configure website API URL
         working-directory: backend/owner-api
         env:
-          CLOUDFLARE_API_TOKEN: \${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: \${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node scripts/provision-cloudflare.mjs
 
       - name: Apply database schema and deploy Worker
         working-directory: backend/owner-api
         env:
-          CLOUDFLARE_API_TOKEN: \${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: \${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          AADI_OWNER_PASSWORD: \${{ secrets.AADI_OWNER_PASSWORD }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AADI_OWNER_PASSWORD: ${{ secrets.AADI_OWNER_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
