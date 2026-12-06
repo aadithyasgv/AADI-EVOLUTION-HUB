@@ -164,9 +164,14 @@
     const data = state.latest;
     const w = window.open("", "_blank");
     if (!w) return status("Allow pop-ups for this website to open the print view.", true);
-    const body = data.format === "html" ? data.content : data.format === "svg" ? data.content : '<pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.65 system-ui">' + esc(data.content) + '</pre>';
-    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(data.title) + '</title><style>body{margin:32px;font:14px/1.6 system-ui;color:#17191d}pre{white-space:pre-wrap}</style></head><body>' + body + '</body></html>');
-    w.document.close(); w.focus(); w.print();
+    w.document.open();
+    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(data.title) + '</title><style>body{margin:32px;font:14px/1.6 system-ui;color:#17191d}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.65 ui-monospace,monospace}</style></head><body></body></html>');
+    w.document.close();
+    const pre = w.document.createElement("pre");
+    pre.textContent = data.content || "";
+    w.document.body.append(pre);
+    w.focus();
+    w.print();
   }
   function localMemoryKey(uid) { return "aadi.style-memory." + (uid || "browser"); }
   async function getAadiCallable() {
