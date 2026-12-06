@@ -93,6 +93,14 @@ function error(message, status, headers) {
   return json({ message: message, error: message }, status, headers);
 }
 
+async function clientFingerprint(request) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
+  return Array.from(new Uint8Array(digest)).map(function (byte) {
+    return byte.toString(16).padStart(2, "0");
+  }).join("");
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -118,13 +126,46 @@ export default {
       }
 
       if (path === "/api/owner/login" && request.method === "POST") {
-        if (!env.OWNER_PASSWORD || !env.SESSION_SECRET) {
-          return error("Owner API secrets are not configured.", 503, headers);
+        if (!env.OWNER_PASSWORD || !env.SESSION_SECRET || !env.DB) {
+          return error("Owner API secrets or database are not configured.", 503, Object.assign({}, headers, {
+            "cache-control": "no-store"
+          }));
         }
+        const contentLength = Number(request.headers.get("content-length") || "0");
+        if (Number.isFinite(contentLength) && contentLength > 8192) {
+          return error("Login request is too large.", 413, Object.assign({}, headers, {
+            "cache-control": "no-store"
+          }));
+        }
+
+        const now = Date.now();
+        const fingerprint = await clientFingerprint(request);
+        const windowStart = now - 15 * 60 * 1000;
+        await env.DB.prepare("DELETE FROM owner_login_attempts WHERE attempted_at < ?")
+          .bind(windowStart).run();
+        const attempts = await env.DB.prepare(
+          "SELECT COUNT(*) AS total FROM owner_login_attempts WHERE ip_hash = ? AND attempted_at >= ?"
+        ).bind(fingerprint, windowStart).first();
+
+        if (Number(attempts && attempts.total || 0) >= 8) {
+          return error("Too many failed sign-in attempts. Try again in 15 minutes.", 429, Object.assign({}, headers, {
+            "retry-after": "900",
+            "cache-control": "no-store"
+          }));
+        }
+
         const body = await request.json().catch(function () { return {}; });
         if (typeof body.password !== "string" || body.password !== env.OWNER_PASSWORD) {
-          return error("Invalid owner password.", 401, headers);
+          await env.DB.prepare(
+            "INSERT INTO owner_login_attempts (ip_hash, attempted_at) VALUES (?, ?)"
+          ).bind(fingerprint, now).run();
+          return error("Invalid owner password.", 401, Object.assign({}, headers, {
+            "cache-control": "no-store"
+          }));
         }
+
+        await env.DB.prepare("DELETE FROM owner_login_attempts WHERE ip_hash = ?")
+          .bind(fingerprint).run();
         const token = await makeToken(env.SESSION_SECRET);
         return json({ ok: true, owner: { id: "owner", role: "owner" } }, 200, Object.assign({}, headers, {
           "set-cookie": sessionCookie(token, 8 * 60 * 60),
@@ -165,7 +206,8 @@ export default {
         if (!row) return error("No APK has been published yet.", 404, headers);
         const object = await env.RELEASES.get(row.object_key);
         if (!object) return error("The APK file is missing from storage.", 404, headers);
-        const safeName = String(row.file_name).replace(/["\\]/g, "");
+        const safeName = String(row.file_name || "AADI.apk")
+          .replace(/[\u0000-\u001f\u007f"\\]/g, "_").slice(0, 150);
         return new Response(object.body, {
           headers: Object.assign({}, headers, {
             "content-type": "application/vnd.android.package-archive",
@@ -211,12 +253,17 @@ export default {
         });
         const uploadedAt = new Date().toISOString();
 
-        await env.DB.prepare(
-          "INSERT INTO releases (id, version_name, version_code, channel, release_notes, package_id, file_name, size_bytes, sha256, object_key, uploaded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-        ).bind(
-          id, versionName, versionCode, channel, releaseNotes, "com.aadi.assistant",
-          file.name, file.size, sha256, objectKey, uploadedAt
-        ).run();
+        try {
+          await env.DB.prepare(
+            "INSERT INTO releases (id, version_name, version_code, channel, release_notes, package_id, file_name, size_bytes, sha256, object_key, uploaded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+          ).bind(
+            id, versionName, versionCode, channel, releaseNotes, "com.aadi.assistant",
+            file.name, file.size, sha256, objectKey, uploadedAt
+          ).run();
+        } catch (databaseError) {
+          await env.RELEASES.delete(objectKey).catch(function () {});
+          throw databaseError;
+        }
 
         const row = {
           id: id,
