@@ -10,11 +10,11 @@ ownerPages.files = function () {
     'Upload a file once. Published files appear in the existing User Portal Downloads section as read-only downloads.')
     + '<div class="card"><div class="card-head"><h3 class="card-title">Publish a file for users</h3><span class="tag green">Owner only</span></div>'
     + '<form id="aadi-owner-file-form"><div class="form-grid">'
-    + '<div class="field full"><div class="status-line"><span class="tag green">Owner authenticated</span> Your verified owner access key will be used for this upload. It is held in memory only and cleared when you sign out.</div></div>'
+    + '<div class="field full"><div class="status-line"><span class="tag amber">Storage not connected</span> No GitHub token is required. File publishing will activate when a persistent storage service is connected to this website.</div></div>'
     + '<div class="field"><label for="aadi-file-title">File title</label><input class="text-input" id="aadi-file-title" maxlength="100" placeholder="AADI Android build 1.0" required></div>'
     + '<div class="field"><label for="aadi-file-input">Choose file</label><input class="text-input" id="aadi-file-input" type="file" required><p class="tiny muted" id="aadi-file-size">Any file type · maximum 2 GB.</p></div>'
     + '<div class="field full"><label for="aadi-file-notes">Description / notes (optional)</label><textarea class="text-input" id="aadi-file-notes" maxlength="5000" placeholder="Tell users what this file contains."></textarea></div></div>'
-    + '<div class="pill-row" style="margin-top:15px"><button class="btn btn-primary" id="aadi-file-publish" type="submit">Upload and publish file</button><button class="btn btn-secondary" id="aadi-file-refresh" type="button">Refresh published files</button></div>'
+    + '<div class="pill-row" style="margin-top:15px"><button class="btn btn-primary" id="aadi-file-publish" type="submit" disabled>Storage not connected</button><button class="btn btn-secondary" id="aadi-file-refresh" type="button">Refresh published files</button></div>'
     + '<div id="aadi-file-status" class="status-line" role="status" aria-live="polite" style="margin-top:12px"></div>'
     + '<p class="tiny muted">Published files are public so that User Portal visitors can download them. This section has no edit or delete actions.</p></form></div>'
     + '<div class="card" style="margin-top:15px"><div class="card-head"><h3 class="card-title">Published files</h3><span class="tag">Read-only</span></div><div id="aadi-owner-published-files" class="status-line">Loading published files…</div></div>';
@@ -82,6 +82,8 @@ function aadiBindFileLibrary() {
   const file = $('#aadi-file-input');
   const status = $('#aadi-file-status');
   const button = $('#aadi-file-publish');
+  button.disabled = true;
+  status.textContent = 'File storage is not connected. No GitHub token is needed; a persistent storage backend must be connected to enable uploads.';
   $('#aadi-file-refresh').onclick = function () { aadiRenderFiles($('#aadi-owner-published-files')); };
   file.onchange = function () {
     const f = file.files && file.files[0];
