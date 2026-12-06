@@ -178,3 +178,48 @@ renderPage = function (page) {
     nav.querySelectorAll("[data-aadi-tab]").forEach(function(b){b.onclick=function(){go(b.getAttribute("data-aadi-tab"));};});
   }
 };
+
+
+/* Explicit Owner landing renderer: called immediately after a successful password check. */
+function aadiRenderOwnerDashboardNow() {
+  if (!isOwner()) return;
+  state.page = "overview";
+  document.body.classList.remove("aadi-user-home-mode");
+  $("#workspace").classList.remove("hidden");
+  document.title = "AADI Owner Command Centre";
+  $("#portal-label").textContent = "OWNER COMMAND CENTRE";
+  $("#workspace-chip").textContent = "OWNER CONSOLE";
+  $("#breadcrumbs").innerHTML = "Owner Dashboard <span>/</span> Owner command centre";
+  $("#top-subtitle").textContent = "AADI command centre and owner operations";
+  $("#connection-label").textContent = "OWNER SESSION · COMMAND CENTRE";
+  renderNav();
+
+  const modules = [
+    ["users","User Directory","Manage user records and consent status"],
+    ["insights","User Intelligence","Review aggregate product insights"],
+    ["ideas","Feature Requests","Review feedback and feature requests"],
+    ["evolution","Evolution Lab","Prepare and review evolution proposals"],
+    ["code","Code Laboratory","Open repository and engineering tools"],
+    ["releases","Release Centre","Review the release workflow"],
+    ["apk-manager","APK Manager","Manage the published Android APK"],
+    ["notices","Notification Manager","Prepare user release announcements"],
+    ["assets","Assets & Voice Library","Manage asset and voice metadata"],
+    ["audit","Audit & Security","Review security and audit controls"],
+    ["owner-settings","Owner Settings","Review Owner configuration"],
+    ["releaseLink","Download Link Manager","Manage the public GitHub release link"]
+  ];
+  const cards = modules.map(([id,name,description]) =>
+    '<article class="aadi-owner-tile"><h3>' + name + '</h3><p>' + description + '</p><button class="aadi-owner-action" type="button" data-owner-dash-go="' + id + '">Open ' + name + ' →</button></article>'
+  ).join("");
+
+  $("#page-root").innerHTML =
+    '<div class="aadi-owner-dashboard">'
+    + '<section class="aadi-owner-hero"><div class="aadi-owner-copy"><div class="aadi-owner-kicker">AADI / OWNER COMMAND CENTRE</div><h2>Owner Dashboard</h2><p>Welcome to your AADI control room. Use the dashboard cards or the Owner navigation to manage every part of the hub.</p><span class="tag green">OWNER PORTAL UNLOCKED</span></div><div class="aadi-owner-orbscene"><div class="aadi-owner-ring"></div><div class="aadi-owner-ring ring-two"></div><div class="aadi-owner-ring ring-three"></div><div class="aadi-owner-orb"></div></div></section>'
+    + '<div class="aadi-owner-stats"><div class="aadi-owner-stat"><small>Portal access</small><strong>OWNER</strong><em>Password accepted for this session</em></div><div class="aadi-owner-stat"><small>Website layout</small><strong>ONE HUB</strong><em>User and Owner share this website</em></div><div class="aadi-owner-stat"><small>Publishing</small><strong>GITHUB</strong><em>Release manager available below</em></div></div>'
+    + '<h3 class="aadi-owner-kicker">OWNER OPERATIONS · SELECT A MODULE</h3>'
+    + '<div class="aadi-owner-grid">' + cards + '</div></div>';
+
+  $("#page-root").querySelectorAll("[data-owner-dash-go]").forEach(button => {
+    button.addEventListener("click", () => go(button.getAttribute("data-owner-dash-go")));
+  });
+}
