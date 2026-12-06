@@ -34,14 +34,15 @@ async function aadiHandleOwnerSubmit(event) {
     aadiPublishToken = accessKey;
     state.ownerAuthenticated = true;
     state.portal = 'owner';
-    state.demo = false;
+    state.demo = true;
     state.demoRole = 'owner';
     state.session = {
       isOwner: true,
-      demo: false,
+      demo: true,
       githubVerified: true,
       user: { uid: 'github-' + who.id, displayName: 'AADI Owner', email: who.login + ' · GitHub', photoURL: who.avatar_url || '' }
     };
+    $('#owner-password').value = '';
     state.profile = {};
     state.page = 'overview';
     closeOwnerGate();
