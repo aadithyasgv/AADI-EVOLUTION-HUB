@@ -1,15 +1,14 @@
-// Public Firebase client identifiers from the existing AADI Android project.
-// These are project/app identifiers, not service-account credentials.
+// Existing AADI Firebase Web App configuration for project aadi-assistant.
+// Client identifiers only; no service-account key or private server credential.
 export const AADI_CONFIG = {
   firebase: {
-    apiKey: 'AIzaSyBYSJ8fkg1Z2o4OHgmlNnG2in1I9EL6rnk',
+    apiKey: 'AIzaSyBiXS4S8ykz52xPYWgZPRkiL_rdQfHCTFo',
     authDomain: 'aadi-assistant.firebaseapp.com',
     projectId: 'aadi-assistant',
     storageBucket: 'aadi-assistant.firebasestorage.app',
     messagingSenderId: '979937729980',
-    // The site uses Firebase Auth and Storage REST APIs for this file library,
-    // so it does not rely on a separately registered Web App appId here.
-    appId: ''
+    appId: '1:979937729980:web:a1a3d255e3dc3e32c91fb9',
+    measurementId: 'G-C0RDEP78S7'
   },
   apiBaseUrl: '',
   releaseManifestUrl: ''
