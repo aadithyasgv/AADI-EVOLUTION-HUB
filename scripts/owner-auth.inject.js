@@ -1,7 +1,8 @@
-/* Verify the Owner Portal key against the connected GitHub repository owner.
-   The key is held in memory only and is reused for file publishing during this tab session. */
-async function unlockOwnerPortal(event) {
+/* Verify the Owner access key with GitHub and reuse it for the File Library.
+   The key is kept in memory only for this browser tab. */
+async function aadiHandleOwnerSubmit(event) {
   event.preventDefault();
+  event.stopImmediatePropagation();
   const error = $('#owner-password-error');
   const submit = $('#owner-gate-submit');
   const accessKey = $('#owner-password').value.trim();
@@ -30,7 +31,7 @@ async function unlockOwnerPortal(event) {
     if (!repoResponse.ok || !(repository.permissions && (repository.permissions.admin || repository.permissions.push))) {
       throw new Error('This account does not have write access to the AADI Evolution Hub repository.');
     }
-    if (typeof aadiPublishToken !== 'undefined') aadiPublishToken = accessKey;
+    aadiPublishToken = accessKey;
     state.ownerAuthenticated = true;
     state.portal = 'owner';
     state.demo = false;
@@ -55,3 +56,4 @@ async function unlockOwnerPortal(event) {
     submit.textContent = 'Unlock Owner Portal';
   }
 }
+$('#owner-password-form').addEventListener('submit', aadiHandleOwnerSubmit, true);
