@@ -29,7 +29,29 @@ const functions = functionsSdk.getFunctions(app, 'asia-south1');
 
 export async function signInOwnerWithPassword(password) {
   const callable = functionsSdk.httpsCallable(functions, 'ownerLogin');
-  const response = await callable({ password: String(password || '') });
+  let response;
+  try {
+    response = await callable({ password: String(password || '') });
+  } catch (error) {
+    const code = String(error && error.code || '');
+    const message = String(error && error.message || '');
+    if (code.endsWith('/not-found') || code === 'functions/not-found') {
+      throw new Error('AADI Owner sign-in is not deployed yet. Deploy the Firebase ownerLogin function from firebase-file-library, then try again.');
+    }
+    if (code.endsWith('/unauthenticated') || code === 'functions/unauthenticated') {
+      throw new Error('Incorrect AADI Owner password.');
+    }
+    if (code.endsWith('/permission-denied') || code === 'functions/permission-denied') {
+      throw new Error(message || 'Firebase denied Owner access. Check the AADI Owner account permissions.');
+    }
+    if (code.endsWith('/failed-precondition') || code === 'functions/failed-precondition') {
+      throw new Error(message || 'AADI Owner sign-in is not fully configured in Firebase.');
+    }
+    if (code.endsWith('/internal') || code === 'functions/internal' || message.toLowerCase().includes('internal')) {
+      throw new Error('Firebase could not complete Owner verification. The ownerLogin Cloud Function may be missing, undeployed, or failing on the server. Deploy/check the function in Firebase Console → Functions. (Firebase code: ' + (code || 'internal') + ')');
+    }
+    throw new Error(message || 'Owner sign-in failed. Firebase code: ' + (code || 'unknown'));
+  }
   const customToken = response && response.data && response.data.customToken;
   if (!customToken) throw new Error('The Owner authentication service returned no sign-in token.');
   const credential = await authSdk.signInWithCustomToken(auth, customToken);
