@@ -22,7 +22,7 @@
           <button class="portal-card owner-portal-card" data-enter-portal="owner" type="button"><span class="portal-card-index">02 / CONTROL</span><span class="portal-card-icon owner-icon"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5 53 16v16c0 14-9 22-21 27C20 54 11 46 11 32V16L32 5Z"/><path d="m22 32 7 7 14-16"/><circle cx="32" cy="32" r="25"/></svg></span><span class="portal-card-title">OWNER</span><span class="portal-card-desc">Your command centre for product operations, user insights, evolution workflow, engineering and release approvals.</span><span class="portal-card-bottom"><span>OPEN OWNER CONSOLE</span><b>↗</b></span><span class="portal-card-glow"></span></button>
         </div>
         <div class="portal-footnote"><span class="footline"></span><span>DESIGNED FOR THE NEXT EVOLUTION</span><span class="footline"></span></div>
-      </main><footer class="portal-footer"><span>© AADI EVOLUTION HUB</span><span>USER ACCESS · OWNER ACCESS KEY REQUIRED</span><span>BUILT FOR AADI</span></footer>
+      </main><footer class="portal-footer"><span>© AADI EVOLUTION HUB</span><span>USER ACCESS · OWNER PASSWORD REQUIRED</span><span>BUILT FOR AADI</span></footer>
     </section>
     <section id="workspace" class="workspace hidden">
       <aside class="sidebar" id="sidebar">
@@ -50,17 +50,17 @@
       <div class="owner-gate-mark">A</div>
       <div class="page-kicker">AADI · RESTRICTED AREA</div>
       <h2 id="owner-gate-title">Owner access</h2>
-      <p>Enter the GitHub owner access key to open the AADI command centre. The same key authorises file publishing.</p>
+      <p>Enter your AADI Owner password to open the command centre.</p>
       <form id="owner-password-form" autocomplete="on">
-        <label class="owner-password-label" for="owner-password">GITHUB OWNER ACCESS KEY</label>
-        <input id="owner-password" name="password" type="password" autocomplete="current-password" placeholder="Enter GitHub owner access key" required />
+        <label class="owner-password-label" for="owner-password">OWNER PASSWORD</label>
+        <input id="owner-password" name="password" type="password" autocomplete="current-password" placeholder="Enter owner password" required />
         <div id="owner-password-error" class="owner-gate-error" role="alert" aria-live="polite"></div>
         <div class="owner-gate-actions">
           <button type="button" class="btn btn-secondary" id="owner-gate-cancel">Cancel</button>
           <button type="submit" class="btn btn-primary" id="owner-gate-submit">Unlock Owner Portal</button>
         </div>
       </form>
-      <p class="owner-gate-warning">Use a fine-grained GitHub token for aadithyasgv/AADI-EVOLUTION-HUB with Contents: Read and write. It stays in memory for this tab only and is cleared when you sign out.</p>
+      <p class="owner-gate-warning">Only your AADI Owner password is needed to unlock this dashboard.</p>
     </div>
   </section>
   <div id="toast-root" class="toast-root"></div>
