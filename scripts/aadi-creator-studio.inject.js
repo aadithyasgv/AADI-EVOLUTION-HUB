@@ -96,6 +96,12 @@ function drawTimeline(){
 }
 function bindTimeline(){
  const root=document.getElementById("ac-timeline");if(!root)return;
+ if(!root.dataset.pinchBound){
+  root.dataset.pinchBound="1";let pinch=null;
+  root.addEventListener("touchstart",e=>{if(e.touches.length===2){const dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY;pinch={distance:Math.hypot(dx,dy),zoom:p.zoom};}},{passive:true});
+  root.addEventListener("touchmove",e=>{if(!pinch||e.touches.length!==2)return;e.preventDefault();const dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY,d=Math.hypot(dx,dy);p.zoom=Math.max(14,Math.min(40,Math.round(pinch.zoom*d/Math.max(1,pinch.distance))));const z=document.getElementById("ac-zoom");if(z)z.value=p.zoom;drawTimeline();},{passive:false});
+  root.addEventListener("touchend",e=>{if(e.touches.length<2)pinch=null;});
+ }
  root.querySelectorAll(".ac-clip").forEach(el=>{
   el.onclick=e=>{if(e.target.closest(".ac-trim"))return;p.selected=el.dataset.clip;drawTimeline();};
   el.ondragstart=e=>{e.dataTransfer.setData("text/aadi-clip",el.dataset.clip);e.dataTransfer.effectAllowed="move";};
@@ -146,14 +152,14 @@ function bind(){
  document.getElementById("ac-trim-up").onclick=()=>{const c=picked();if(!c)return say("Select a clip first");snap();c.duration+=1;p.duration=Math.max(p.duration,c.start+c.duration);drawTimeline();};
  document.getElementById("ac-delete").onclick=()=>{if(!picked())return say("Select a clip first");snap();p.clips=p.clips.filter(c=>c.id!==p.selected);p.selected=null;drawTimeline();say("Clip deleted");};
  document.getElementById("ac-zoom").oninput=e=>{p.zoom=Number(e.target.value);drawTimeline();};
- document.getElementById("ac-speed").oninput=e=>{p.speed=Number(e.target.value);document.getElementById("ac-speed-value").textContent=p.speed.toFixed(2)+"×";if(video)video.playbackRate=p.speed;};document.getElementById("ac-speed").onchange=snap;
+ document.getElementById("ac-speed").oninput=e=>{p.speed=Number(e.target.value);document.getElementById("ac-speed-value").textContent=p.speed.toFixed(2)+"×";if(video)video.playbackRate=p.speed;};document.getElementById("ac-speed").onpointerdown=snap;
  document.getElementById("ac-keyframe").onclick=()=>{snap();p.keyframes.push({time:p.playhead,speed:p.speed});syncRight();say("Speed keyframe added");};
  document.getElementById("ac-clear-keyframes").onclick=()=>{snap();p.keyframes=[];syncRight();};
  document.getElementById("ac-bpm").oninput=e=>document.getElementById("ac-bpm-value").textContent=e.target.value;
- document.getElementById("ac-match").onclick=()=>{const c=picked();if(!c)return say("Select a clip first");snap();const bpm=96,step=60/bpm;c.start=Math.max(0,Math.round(c.start/step)*step);drawTimeline();document.getElementById("ac-match-status").textContent="Selected clip snapped to the 96 BPM grid.";say("Clip matched to beat grid");};
+ document.getElementById("ac-match").onclick=()=>{const c=picked();if(!c)return say("Select a clip first");snap();const bpm=Number(document.getElementById("ac-bpm").value||96),step=60/bpm;c.start=Math.max(0,Math.round(c.start/step)*step);drawTimeline();document.getElementById("ac-match-status").textContent="Selected clip snapped to the "+bpm+" BPM grid.";say("Clip matched to beat grid");};
  document.querySelectorAll("[data-sound]").forEach(b=>b.onclick=()=>{const m=library[Number(b.dataset.sound)];document.getElementById("ac-bpm").value=m.bpm;document.getElementById("ac-bpm-value").textContent=m.bpm;addClip("audio",m.name+" · "+m.bpm+" BPM",20);document.getElementById("ac-match-status").textContent=m.vibe+" · "+m.lang+" · "+m.bpm+" BPM selected. Import a licensed file for actual audio.";});
  document.getElementById("ac-clip-name").onchange=e=>{const c=picked();if(c){snap();c.label=e.target.value;drawTimeline();const title=document.getElementById("ac-preview-title");if(title)title.textContent=c.kind==="caption"?c.label:"";}};
- ["exposure","contrast","warmth","saturation","hue"].forEach(k=>{const el=document.getElementById("ac-"+k);el.oninput=()=>{p[k]=Number(el.value);document.getElementById("ac-"+k+"-value").textContent=p[k]+(k==="hue"?"°":"");applyLook();};el.onchange=snap;});
+ ["exposure","contrast","warmth","saturation","hue"].forEach(k=>{const el=document.getElementById("ac-"+k);el.oninput=()=>{p[k]=Number(el.value);document.getElementById("ac-"+k+"-value").textContent=p[k]+(k==="hue"?"°":"");applyLook();};el.onpointerdown=snap;});
  const presets={Original:[0,0,0,0,0],Warm:[8,6,12,5,-8],Cool:[-4,8,-7,4,12],Vivid:[4,18,0,22,-2]};
  document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{snap();const v=presets[b.dataset.preset];["exposure","contrast","warmth","saturation","hue"].forEach((k,i)=>{p[k]=v[i];const el=document.getElementById("ac-"+k);el.value=v[i];document.getElementById("ac-"+k+"-value").textContent=v[i]+(k==="hue"?"°":"");});applyLook();say(b.dataset.preset+" look applied");});
  undoRedo();drawTimeline();syncRight();
