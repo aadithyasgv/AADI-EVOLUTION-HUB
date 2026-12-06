@@ -2,7 +2,7 @@
    IMPORTANT: This password is visible to anyone who can inspect the public website source.
    Replace the placeholder below in GitHub before using the Owner portal.
    Do not use this for confidential data or sensitive actions. */
-const AADI_OWNER_PASSWORD = 'CHANGE_THIS_TO_YOUR_PASSWORD';
+const AADI_OWNER_PASSWORD_SHA256 = 'b6a311fe3fa4dfd535421635b394e0ba5df32554cc128d875ca20678340ec86d';
 
 async function aadiHandleOwnerSubmit(event) {
   event.preventDefault();
@@ -14,10 +14,10 @@ async function aadiHandleOwnerSubmit(event) {
   submit.textContent = 'Checking Owner password…';
   error.textContent = '';
   try {
-    if (AADI_OWNER_PASSWORD === 'CHANGE_THIS_TO_YOUR_PASSWORD') {
-      throw new Error('Set your Owner password in scripts/owner-auth.inject.js on GitHub first.');
-    }
-    if (password !== AADI_OWNER_PASSWORD) throw new Error('Incorrect AADI Owner password.');
+    const passwordBytes = new TextEncoder().encode(password);
+    const digest = await crypto.subtle.digest('SHA-256', passwordBytes);
+    const suppliedHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+    if (suppliedHash !== AADI_OWNER_PASSWORD_SHA256) throw new Error('Incorrect AADI Owner password.');
     $('#owner-password').value = '';
     state.ownerAuthenticated = true;
     state.portal = 'owner';
